@@ -60,7 +60,7 @@ function article() {
     switch (section) {
     case 0:
         return '<h3>Une fenêtre, un écran, une touche</h3>'+
-          '<p>Téléporte-moi ! place vos fenêtres au clavier. Gardez la main gauche sur les commandes et la droite sur votre travail.</p>'+
+          '<p>Pilotez vos fenêtres d’une seule main, sans quitter le clavier.</p>'+
           (sim?'<p>Vous êtes en simulation. Les trois écrans et les quatre fenêtres sont fictifs. Votre bureau reste intact.</p>':
             '<p>Au lancement, aucune fenêtre n’est choisie. '+(available?'Depuis une application, tapez <kbd>'+shortcut+'</kbd> et relâchez. Le panneau retient la fenêtre active avant de prendre le clavier.':'Ouvrez le panneau depuis la barre des tâches. Le rappel est indisponible.')+'</p>')+
           '<h3>Essayez en trois gestes</h3><p>① <kbd>A</kbd> puis le chiffre de la ligne choisit la fenêtre. ② Gardez son écran ou tapez <kbd>3</kbd> si vous avez trois écrans. ③ Tapez <kbd>D</kbd> pour la moitié droite. <kbd>Z</kbd> annule.</p>'+
@@ -88,19 +88,21 @@ function article() {
           ['F1 / F2','Aide / Apparence. Q et D parcourent les rubriques ou les thèmes. Dans l’aide, 1 à 4 ouvrent une rubrique, W et S font défiler.'],
           ['Tab','Atteindre le curseur. Q et D ou les flèches changent le pourcentage. C recentre le panneau.'],
           ['Échap','Revenir de la vue active ou abandonner la préparation.'],
-          ['−','Réduire dans la barre des tâches. Le rappel reste disponible s’il est enregistré.'],
-          ['Alt + F4','Fermer Téléporte-moi ! et libérer le raccourci.']])+
+          ['Alt + F4','Fermer Téléporte-moi ! et libérer le raccourci, comme avec la croix.']])+
+          '<p>Le bouton − du bandeau réduit le panneau dans la barre des tâches. '+
+          (available?'<kbd>'+shortcut+'</kbd> réduit le panneau actif et permet de le rappeler.':
+            'Le rappel est indisponible. Utilisez la barre des tâches pour retrouver le panneau.')+'</p>'+
           '<h3>Simulation uniquement</h3><p>'+(sim?'Commandes disponibles sur les fenêtres fictives.':'Ces commandes sont désactivées sur le bureau réel. ')+
           ' V favoris, Y mémoriser, X échanger, R récupérer, E ordre des écrans.'+(sim?' F5 et la pagination de la liste sont réservés au bureau réel.':'')+'</p>';
     case 2:
         return '<h3>'+info.name+'</h3>'+rows([
-          ['Version',info.version],['Construction',info.date],['Édition','Atelier · TM-005'],
+          ['Version',info.version],['Construction',info.date],['Édition',info.edition],
           ['Mode',sim?'Simulation locale':'Bureau réel · Déplacement'],
           ...(info.revision?[['Révision',info.revision]]:[])])+
           '<p>Le thème et la transparence sont enregistrés sur cet ordinateur. Les choix de fenêtres et les annulations restent en mémoire jusqu’à la fermeture.</p>';
     case 3:
         return '<h3>Dans cette version</h3>'+rows([
-          ['.NET <small>'+info.dotnet+'</small>','Exécute le code C# de l’atelier.'],
+          ['.NET <small>'+info.dotnet+'</small>','Exécute le code C# de l’application.'],
           ['WPF <small>'+(info.wpf??'')+'</small>','Héberge la palette flottante et compose son fond.'],
           ['WebView2<small>SDK '+info.sdk+'</small>','Relie WPF au panneau par un contrôle de composition.'],
           ['Microsoft Edge<small>WebView2 '+info.runtime+'</small>','Moteur installé qui affiche la page locale.'],

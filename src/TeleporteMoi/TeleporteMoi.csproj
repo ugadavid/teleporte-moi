@@ -7,12 +7,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Product>Téléporte-moi !</Product>
-    <Version>0.5.0-atelier</Version>
+    <VersionPrefix>0.1.6</VersionPrefix>
+    <VersionSuffix>alpha</VersionSuffix>
+    <InformationalVersion>$(VersionSuffix)-$(VersionPrefix)</InformationalVersion>
+    <Edition>Personnelle</Edition>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Company>ugadavid</Company>
     <WebViewSdk>1.0.4370.26</WebViewSdk>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Bureau.js;Bureau.css;Palette.js;Palette.css;Palette.html" />
     <AssemblyMetadata Include="Date" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+    <AssemblyMetadata Include="Edition" Value="$(Edition)" />
     <AssemblyMetadata Include="WebViewSdk" Value="$(WebViewSdk)" />
     <InternalsVisibleTo Include="Bureau.Tests" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="$(WebViewSdk)" />

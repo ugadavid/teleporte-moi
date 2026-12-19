@@ -40,7 +40,8 @@ internal sealed record Appearance(string Theme = "auto", int Amount = 0)
         var parts = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+');
         return new {
             name = assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product,
-            version = parts[0], revision = parts.Length > 1 && parts[1].Length >= 7 ? parts[1][..7] : null,
+            version = parts[0], edition = meta["Edition"],
+            revision = parts.Length > 1 && parts[1].Length >= 7 ? parts[1][..7] : null,
             date = DateOnly.ParseExact(meta["Date"]!,"yyyy-MM-dd",CultureInfo.InvariantCulture)
                 .ToString("d MMMM yyyy",CultureInfo.GetCultureInfo("fr-FR")),
             simulation, dotnet = Environment.Version.ToString(),

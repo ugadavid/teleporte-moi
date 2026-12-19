@@ -138,7 +138,9 @@ public partial class MainWindow : Window
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            Fail("Le runtime Microsoft Edge WebView2 est requis pour lancer l’atelier.");
+            Fail("Le runtime Microsoft Edge WebView2 Evergreen est introuvable. " +
+                 "Installez la version x64 depuis le site officiel de Microsoft puis relancez Téléporte-moi !\n\n" +
+                 "https://developer.microsoft.com/microsoft-edge/webview2/#download");
         }
         catch (Exception ex)
         {
@@ -156,7 +158,7 @@ public partial class MainWindow : Window
         if (warning is not null)
         {
             MessageBox.Show(this, warning +
-                "\n\nL’atelier reste accessible dans la barre des tâches. Pour changer de raccourci, " +
+                "\n\nLe panneau reste accessible dans la barre des tâches. Pour changer de raccourci, " +
                 "relancez-le avec --raccourci Alt+Q ou une autre lettre disponible.",
                 "Téléporte-moi ! · Raccourci indisponible", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
