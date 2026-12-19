@@ -1,55 +1,78 @@
 # Téléporte-moi ! · Atelier Windows V2
 
-Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition des trois écrans fictifs. L’atelier reste ouvert après chaque placement.
+Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel · Lecture seule**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
 
-## Rappeler et ranger le panneau
+## Essai d’une minute
 
-Utilisez **Alt gauche + ²**, la touche à gauche du `1` sur l’AZERTY français. Depuis une autre application, cet accord rappelle l’atelier. Au premier plan, il le réduit dans la barre des tâches. Relâchez les touches avant de saisir une commande. La sélection, le nom en cours de saisie, les favoris et les annulations restent disponibles.
+1. Ouvrez deux **fenêtres** de Bloc-notes, par exemple « Orion » et « Lyre ». Deux onglets d’une même fenêtre partagent une seule entrée.
+2. Placez-vous dans la première. Faites **Alt gauche + ²** (la touche à gauche du 1 sur AZERTY français), puis relâchez. Vérifiez le titre dans le bandeau et le contour bleu sur la carte.
+3. Refaites **Alt + ²** pour ranger le panneau. Passez à la seconde fenêtre et rappelez-le. Le titre doit suivre. En cas d’homonymie, regardez le numéro après « N° ».
+4. Appuyez sur **A**, puis sur le chiffre de la première fenêtre, sans Maj. Seule la cible du panneau change. Faites **A**, **Échap**, puis **F5**. La sélection doit rester la même tant que la fenêtre existe.
+5. Essayez **1**, **W**, **Q** pour prévisualiser le quart supérieur gauche. **Échap** efface le tracé ambré. Rangez le panneau et vérifiez que les fenêtres n’ont pas bougé.
 
-**Deux essais rapides**
+## Lire le panneau
 
-1. Depuis Bloc-notes, faites `Alt + ²`, relâchez, puis tapez successivement `3` sans Maj, `D` et `Z`. Le contour en pointillé apparaît sur le 3. L’Explorateur passe à droite sur le 3 puis revient à gauche sur le 2. Refaites `Alt + ²` pour ranger le panneau.
-2. Depuis un accueil neuf, appuyez 15 fois sur Tab pour atteindre **Normal**. Cliquez une seule fois dans la miniature Chrome du 3. L’écran 3 doit être sélectionné immédiatement. L’Explorateur reste à gauche sur le 2 jusqu’au choix du placement.
+| Geste | Effet en lecture seule |
+| --- | --- |
+| Alt + ² | Au premier plan, réduit le panneau. Depuis une autre application, le rappelle et reprend la fenêtre d’origine si elle est identifiable. |
+| A ou clic sur le bandeau | Ouvre ou referme la liste. La cible a un fond bleu. Le focus clavier a un contour en pointillé. |
+| 1 à 9 dans la liste | Choisit la ligne portant cette touche sur la page courante. Le numéro de session après « N° » reste attaché à la fenêtre entre les relevés. |
+| Q / D dans la liste | Page précédente / suivante. Tab et Entrée ou un clic fonctionnent aussi. Échap abandonne le choix. |
+| F5 ou Actualiser | Relit le bureau sans prendre le panneau pour cible. Une fenêtre fermée disparaît. Il n’y a pas de surveillance continue. |
+| Chiffre d’écran, puis B / W / T et touche du placement | Aperçu des essentiels, quarts ou tiers. Les positions relevées restent intactes. Au-delà de neuf écrans, utilisez Tab et Entrée sur les légendes. |
+| Alt + F4 ou croix | Ferme l’atelier et libère son raccourci. |
 
-`Échap` revient en arrière ou abandonne la sélection. La croix et `Alt+F4` quittent l’atelier, libèrent son raccourci et effacent les favoris de la session. Seule la fenêtre de l’atelier change réellement d’état. Les placements restent simulés.
+L’atelier numérote les écrans de gauche à droite, puis de haut en bas à abscisse égale. Ces numéros peuvent différer de ceux des Paramètres Windows. Survolez une légende pour voir la zone de travail. Une fenêtre à cheval peut apparaître sur plusieurs écrans avec une seule ligne dans la liste. Une fenêtre réduite ou hors écran reste sélectionnable sans miniature visible.
 
-### Choisir une autre combinaison
+Le bandeau indique l’application, le numéro de session, l’écran de rattachement s’il est connu et l’état. Le titre est consultable au survol. Les commandes grisées sont indisponibles en lecture seule. La carte est dessinée à partir des dimensions. Les titres restent locaux et ne doivent pas apparaître dans les captures partagées.
 
-Fermez l’atelier, puis lancez cette commande depuis la racine du dépôt dans PowerShell pour utiliser **Alt + Q**.
+## Simulation et raccourci alternatif
+
+Fermez l’atelier avant de changer de parcours. Depuis la racine dans PowerShell, choisissez une des commandes suivantes.
 
 ```powershell
+.\Lancer-Teleporte-moi.cmd --simulation
 .\Lancer-Teleporte-moi.cmd --raccourci Alt+Q
+.\Lancer-Teleporte-moi.cmd --simulation --raccourci Alt+Q
 ```
 
-Remplacez Q par une lettre de A à Z disponible sur votre clavier. Ce choix vaut pour ce lancement. Le double-clic sans option reprend `Alt+²`. Si vous changez de disposition, relancez l’atelier. Les deux touches `2` sont distinctes de `²`.
+La simulation conserve les trois écrans fictifs, les quatre fenêtres et toutes les interactions de TM-002. Elle ne lit pas le bureau. Essayez **3**, **D**, **Z** pour placer puis ramener l’Explorateur. Le rappel conserve la sélection, la saisie, les favoris et les annulations de cette session.
 
-Si une combinaison est invalide ou déjà occupée, un message explique comment la changer. Validez avec Entrée et utilisez la barre des tâches. Une seconde instance ne reprend pas la combinaison de la première. Si Windows refuse la mise au premier plan, utilisez également la barre des tâches.
+Remplacez Q par une lettre de A à Z disponible. Le choix vaut pour ce lancement. Le double-clic sans option reprend le bureau réel et Alt + ². Si vous changez de disposition, relancez l’atelier. Les deux touches 2 sont distinctes de ².
 
-## Compiler depuis la racine du dépôt
+Si une combinaison est invalide ou occupée, un message explique comment la changer. Validez avec Entrée et utilisez la barre des tâches. Une seconde instance ne reprend pas la combinaison de la première. Si Windows refuse la mise au premier plan, utilisez également la barre des tâches.
 
-Utilisez Windows avec le SDK .NET 10, le runtime .NET Desktop 10 et le runtime Microsoft Edge WebView2 Evergreen. Le SDK et la restauration NuGet ne servent qu’à la compilation. La première restauration nécessite un accès à NuGet ou un cache déjà rempli.
+## Compiler et contrôler
+
+Utilisez Windows avec le SDK .NET 10, le runtime .NET Desktop 10 et WebView2 Evergreen. La première restauration nécessite un accès à NuGet ou un cache déjà rempli. Sur la VM, le SDK est en version 10.0.404, Windows Desktop en 10.0.15, le paquet Microsoft.Web.WebView2 en 1.0.4370.26 et le runtime WebView2 en 159.0.4402.55.
 
 ```powershell
 dotnet build src\TeleporteMoi -c Release
 .\Lancer-Teleporte-moi.cmd
 ```
 
-La VM utilise le SDK .NET 10.0.404, Windows Desktop 10.0.15, le paquet Microsoft.Web.WebView2 1.0.4370.26 et le runtime WebView2 159.0.4402.55.
+Le [projet WPF](src/TeleporteMoi/TeleporteMoi.csproj) copie le [document autonome](maquettes/v2/teleporte-moi-v2-autonome.html) tel quel. L’atelier utilise son graphisme et ses 19 icônes Lucide avec leurs notices. WebView2 utilise un profil distinct sous `%LOCALAPPDATA%\TeleporteMoi\AtelierV2` et la navigation InPrivate. Aucun serveur à lancer.
 
-Le [projet WPF](src/TeleporteMoi/TeleporteMoi.csproj) copie le [document autonome](maquettes/v2/teleporte-moi-v2-autonome.html) tel quel. Ce fichier contient la simulation, les 19 icônes Lucide 1.8.0 et les notices ISC et MIT. Dans WebView2, une règle CSS de l’hôte confie le pointage au bouton de chaque écran pour que le remplacement des dessins ne perde plus le clic. L’atelier fonctionne localement sans serveur. WebView2 utilise un profil distinct sous `%LOCALAPPDATA%\TeleporteMoi\AtelierV2` et la navigation InPrivate.
-
-## Rejouer les contrôles
-
-Fermez les instances de l’atelier avant les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Pillow. Si Edge est ailleurs que dans son dossier standard, définissez `EDGE_EXE` avec le chemin de `msedge.exe`.
+Fermez l’atelier pour les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Pillow. Si nécessaire, définissez `EDGE_EXE` avec le chemin de Edge.
 
 ```powershell
+dotnet build tests\Bureau.Tests -c Release
+dotnet run --project tests\Bureau.Tests -c Release --no-build
 python tests/clavier.py libre
+node tests/bureau.mjs
 node tests/atelier.mjs
 python tests/clavier.py libre
+python tests/clavier.py libre --touche Q
 ```
 
-Le script Node démarre deux instances de test isolées. Il utilise le protocole DevTools sur des ports locaux temporaires réservés à ces instances. Il contrôle les empreintes, les clics, les interactions et les rectangles réellement rendus, puis compare 43 paires de captures PNG. Les fichiers restent dans `artifacts/TM-002/`, exclu de Git. Ajoutez `--pause` pour garder les deux vues ouvertes jusqu’à Entrée.
+Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités et les projections. [bureau.mjs](tests/bureau.mjs) lance uniquement le fournisseur synthétique du banc pour tester la nouvelle vue. [atelier.mjs](tests/atelier.mjs) lance explicitement la simulation et son témoin Edge pour comparer 43 paires de captures. Ces deux scripts réservent des ports de diagnostic temporaires aux seuls profils de test. Les sorties restent sous `artifacts/TM-003/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
 
-La sonde Python vérifie la disponibilité de la combinaison par un essai d’inscription immédiatement libéré en cas de succès. Une fois le panneau ouvert avec le lanceur, utilisez `python tests/clavier.py occupe`. Pour l’alternative, ajoutez `--touche Q`. La sonde ne désigne pas le propriétaire de la combinaison. Vérifiez le rappel depuis Bloc-notes puis la libération après fermeture.
+Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’atelier depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. Fermez les témoins après le test.
 
-Voir le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) pour les résultats et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md) pour l’état d’origine.
+```powershell
+dotnet run --project tests\Bureau.Tests -c Release --no-build -- --fenetres
+```
+
+La sonde Python essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
+
+Voir le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).

@@ -1,0 +1,136 @@
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using TeleporteMoi;
+
+internal sealed class Fixture(int count) : IDesktop
+{
+    internal static WindowKey Key(int id) => new(id, 17, 26, 42, "Atelier");
+    internal const string Literal = "L’été « A & B » \"<img src=x onerror=alert(1)>\"";
+    internal bool Available = true;
+    internal int Delay;
+    private int reads;
+    public WindowKey? CaptureForeground() => null;
+    public bool Valid(WindowKey key) => Available && key == Key((int)key.Handle);
+
+    public Inventory Read(CancellationToken token)
+    {
+        if (Delay != 0 && token.WaitHandle.WaitOne(Delay)) token.ThrowIfCancellationRequested();
+        List<Display> displays = [new(1, new(0,0,1920,1080), new(0,0,1920,1040), true, 125)];
+        if (count >= 2) displays.Add(new(2, new(-1600,180,1600,900), new(-1560,180,1560,900), false, 100));
+        if (count >= 3) displays.Add(new(3, new(1920,-520,1080,1920), new(1920,-460,1080,1860), false, 150));
+        for (int i = 4; i <= count; i++)
+            displays.Add(new(i, new(3000+(i-4)*1000,0,1000,700), new(3000+(i-4)*1000,0,1000,660), false, 100));
+        var data = new Inventory(displays, [
+            new(Key(1), "Bloc-notes", "Orion", "Normale", new(360,120,980,590)),
+            new(Key(2), "Bloc-notes", "Orion", "Normale", new(-350,280,1000,600)),
+            new(Key(3), "Explorateur", "Atlas", "Normale", new(-1370,260,1090,680)),
+            new(Key(4), "Chrome", "Carnet de voyage", "Agrandie", new(1920,-460,1080,1860)),
+            new(Key(5), "Plume", "Prologue", "Réduite", null, 1),
+            new(Key(6), "Plume", "", "Normale", new(-2300,15,470,510)),
+            new(Key(7), "Edge", Literal, "Réduite", null, 1),
+            new(Key(8), "Explorateur", "Montagne · " + new string('É', 400), "Réduite", null, 1),
+            new(Key(9), "Plume", "Nocturne", "Normale", new(1150,400,700,600)),
+            new(Key(10), "Chrome", "Éphémérides", "Réduite", null, 1),
+            new(Key(11), "Explorateur", "Gravures", "Normale", new(-400,890,800,150)),
+            new(Key(12), "Plume", "Fin de la visite", "Réduite", null, 1)
+        ]);
+        if (++reads == 3) data.Windows.Reverse();
+        return data;
+    }
+}
+
+internal static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        if (args is ["--fenetres"])
+        {
+            // Deux fenêtres Windows de test, sans ouverture de fichier ni interaction externe.
+            var app = new Application();
+            foreach (var name in new[] { "Orion", "Lyre" })
+            {
+                var window = new Window {
+                    Width = 335, Height = 190, Title = "TM003 " + name,
+                    Content = new TextBlock { Text = name + "\nF6 · Titre commun ou initial", Margin = new(25) }
+                };
+                window.KeyDown += (_, e) => {
+                    if (e.Key == Key.F6)
+                        window.Title = window.Title == "TM003 Duo" ? "TM003 " + name : "TM003 Duo";
+                };
+                window.Show();
+            }
+            app.Run();
+            return;
+        }
+        if (args is ["--demo", var size])
+        {
+            var fixture = new Fixture(int.Parse(size)) { Delay = 280 };
+            new Application().Run(new MainWindow([], fixture));
+            return;
+        }
+        static void Check(bool test, string label)
+        {
+            if (!test) throw new Exception(label);
+        }
+        foreach (var count in new[] { 1, 2, 3, 10 })
+        {
+            var fixture = new Fixture(count);
+            var app = new DesktopSession(fixture);
+            var data = fixture.Read(default);
+            var view = app.Complete(app.Begin(true, null),data)!;
+            int center = count == 1 ? 1 : 2;
+            var w = view.Windows;
+            Check(view.Screens.Length == count && view.Target == null, "lancement sans cible");
+            Check(view.Screens[center-1].Primary && view.Screens[center-1].Scale == 125, "principal");
+            Check(w[1].Parts.Last() == new Part(center,new(0,280,650,600)) && w[1].Screen == center, "droite");
+            Check(w[0].Title == w[1].Title && w[0].Id != w[1].Id, "homonymes");
+            Check(w[4].State == "Réduite" && w[4].Screen == center && w[4].Parts.Length == 0, "réduite");
+            Check(w[5].Title == "Sans titre" && w[5].State == "Hors écran" && w[5].Screen == null, "hors écran");
+            if (count >= 2)
+            {
+                Check(w[1].Parts.First() == new Part(1,new(1250,100,350,600)) && w[1].Parts.Length == 2, "gauche");
+                Check(w[10].Screen == 1 && w[10].Parts.Length == 2, "départage");
+                Check(view.Screens[0].Work == new RectPx(40,0,1560,900), "barre à gauche");
+            }
+            if (count >= 3)
+            {
+                Check(view.Screens[2].Orientation == "Portrait" && view.Screens[2].Scale == 150, "portrait");
+                Check(w[3].Parts.Single() == new Part(3,new(0,60,1080,1860)), "agrandie");
+            }
+            string json = JsonSerializer.Serialize(view, JsonSerializerOptions.Web);
+            foreach (var key in new[] {"handle","started","thread","process","key","class"})
+                Check(!json.Contains("\""+key+"\":"), "champ natif dans la vue");
+
+            var old = app.Begin(true, Fixture.Key(1));
+            var recent = app.Begin(true, Fixture.Key(2));
+            Check(!app.Select(old,1) && !app.Select(recent,1), "périmé ou occupé");
+            Check(app.Complete(recent,data)!.Target == 2, "dernier rappel");
+            Check(app.Select(recent,1) && app.Origin == Fixture.Key(2) && app.Target == Fixture.Key(1), "sélection");
+            Check(app.Complete(old,data) == null && app.Target == Fixture.Key(1), "réponse tardive");
+            data.Windows.Reverse();
+            data.Windows.Add(data.Windows.Last());
+            view = app.Complete(app.Begin(false,null),data)!;
+            Check(view.Target == 1 && view.Windows.Length == 12, "F5, ordre et dédoublonnage");
+            fixture.Available = false;
+            Check(!app.Select(app.Revision,2) && app.Complete(app.Begin(false,null),data)!.Target == null, "disparition");
+            fixture.Available = true;
+            data.Windows.Add(data.Windows.Last() with { Key = Fixture.Key(1) with { Started = 100 } });
+            view = app.Complete(app.Begin(true,Fixture.Key(1)),data)!;
+            Check(view.Target == null && view.Windows.Length == 11, "ambiguïté");
+            data.Windows.RemoveRange(11,2);
+            Check(app.Complete(app.Begin(true,Fixture.Key(1)),data)!.Target == null, "réemploi");
+            Console.WriteLine($"OK · {count} écran(s), intersections, identités, révisions et données transmises");
+        }
+        foreach (var name in new[]{"WorkerW","Progman","Shell_TrayWnd","Shell_SecondaryTrayWnd","#32768"})
+            Check(!WindowsDesktop.Relevant(name,0,0,false), "shell");
+        Check(!WindowsDesktop.Relevant("X",0,0x80,false) && !WindowsDesktop.Relevant("X",0,0x08000000,false)
+            && !WindowsDesktop.Relevant("X",0x40000000,0,false) && !WindowsDesktop.Relevant("X",0,0,true)
+            && WindowsDesktop.Relevant("#32770",0,0,true), "styles et dialogues");
+        try { DesktopPage.Compose([0]); throw new Exception("intégrité"); }
+        catch (System.IO.InvalidDataException) { }
+        Console.WriteLine("OK · filtres et rejet d'un document altéré");
+    }
+}

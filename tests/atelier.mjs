@@ -24,7 +24,7 @@ assert.equal(block, original.toString());
 assert.deepEqual(await readFile(join(build, html)), witness);
 console.log('OK · Empreintes, fragment et copie de sortie');
 
-const out = join(root, 'artifacts/TM-002');
+const out = join(root, 'artifacts/TM-003/simulation');
 await mkdir(out, { recursive: true });
 const dir = await mkdtemp(join(out, 'profils-'));
 const edgeProfile = join(dir, 'Edge');
@@ -41,7 +41,7 @@ const edgeProcess = spawn(edgeExe, [
 let edge, app, child;
 try {
   edge = await connect(edgeProfile, edgeUrl);
-  child = spawn(join(build, 'TeleporteMoi.exe'), [], {
+  child = spawn(join(build, 'TeleporteMoi.exe'), ['--simulation'], {
     cwd: dir, stdio: 'ignore',
     env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: wvProfile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: debug }
   });

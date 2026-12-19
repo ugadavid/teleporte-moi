@@ -3,11 +3,14 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Product>Téléporte-moi !</Product>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Bureau.js;Bureau.css" />
+    <InternalsVisibleTo Include="Bureau.Tests" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <Content Include="../../maquettes/v2/teleporte-moi-v2-autonome.html"
              Link="teleporte-moi-v2-autonome.html" CopyToOutputDirectory="PreserveNewest" />

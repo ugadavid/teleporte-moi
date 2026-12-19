@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -15,14 +16,27 @@ public partial class MainWindow : Window
     private GlobalHotKey? hotKey;
     private WindowState restoreState = WindowState.Normal;
     private readonly string initialTitle;
+    private readonly string[] shortcutArgs;
+    private readonly IDesktop? desktop;
+    private readonly DesktopSession? session;
+    private CancellationTokenSource? pending;
 
-    public MainWindow()
+    public MainWindow() : this(Environment.GetCommandLineArgs()[1..], null) { }
+
+    internal MainWindow(string[] args, IDesktop? provider)
     {
+        var options = args.ToList();
+        if (!options.Remove("--simulation"))
+        {
+            desktop = provider ?? new WindowsDesktop();
+            session = new DesktopSession(desktop);
+        }
+        shortcutArgs = options.ToArray();
         InitializeComponent();
         initialTitle = Title;
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width);
-        Height = Math.Min(Height, area.Height);
+        Height = Math.Min(desktop is null ? Height : 792, area.Height);
     }
 
     private async void OpenPanel(object sender, RoutedEventArgs e)
@@ -55,7 +69,13 @@ public partial class MainWindow : Window
             web.Settings.IsGeneralAutofillEnabled = false;
             PanelView.ZoomFactor = 1;
             web.NewWindowRequested += (_, args) => args.Handled = true;
-            web.NavigationStarting += (_, args) => args.Cancel = new Uri(args.Uri) != page;
+            if (desktop is not null)
+            {
+                DesktopPage.Install(web, page.LocalPath);
+                page = new Uri(DesktopPage.Address);
+                web.WebMessageReceived += Receive;
+            }
+            web.NavigationStarting += (_, args) => args.Cancel = args.Uri != page.AbsoluteUri;
             // Le focusout de la V2 redessine les miniatures pendant le clic.
             // Le bouton stable reçoit l'appui et le relâchement, même sur le dessin.
             await web.AddScriptToExecuteOnDocumentCreatedAsync("""
@@ -77,9 +97,9 @@ public partial class MainWindow : Window
                 if (!ready)
                 {
                     ready = true;
-                    // Sortir du rappel WebView2 avant tout éventuel dialogue.
                     Dispatcher.InvokeAsync(EnableHotKey);
                 }
+                if (desktop is not null) RefreshDesktop(true, null);
                 RestoreFocus(this, EventArgs.Empty);
             };
             web.Navigate(page.AbsoluteUri);
@@ -98,7 +118,7 @@ public partial class MainWindow : Window
     {
         if (closed) return;
         hotKey = new GlobalHotKey((HwndSource)PresentationSource.FromVisual(this), TogglePanel);
-        var warning = hotKey.Register(Environment.GetCommandLineArgs()[1..]);
+        var warning = hotKey.Register(shortcutArgs);
         if (warning is not null)
         {
             MessageBox.Show(this, warning +
@@ -122,10 +142,71 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Impérativement avant la restauration, l'activation et tout await.
+        if (desktop is not null)
+        {
+            var origin = desktop.CaptureForeground();
+            RefreshDesktop(true, origin);
+        }
         if (WindowState == WindowState.Minimized) WindowState = restoreState;
         if (!IsActive && !Activate())
         {
             Title = initialTitle + " · Activation refusée par Windows, utilisez la barre des tâches";
+        }
+    }
+
+    private void Post(object message)
+    {
+        if (!closed && PanelView.CoreWebView2.Source == DesktopPage.Address)
+            PanelView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, JsonSerializerOptions.Web));
+    }
+
+    private async void RefreshDesktop(bool recall, WindowKey? origin)
+    {
+        if (closed || session is null || desktop is null) return;
+        pending?.Cancel();
+        using var request = new CancellationTokenSource();
+        var token = request.Token;
+        pending = request;
+        int revision = session.Begin(recall, origin);
+        Post(new { type = "loading", revision, recall });
+        Inventory data;
+        try
+        {
+            data = await Task.Run(() => desktop.Read(token), token)
+                .WaitAsync(TimeSpan.FromSeconds(5), token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception)
+        {
+            request.Cancel();
+            // Ni exception native ni métadonnées dans les journaux ou la page.
+            data = new([], [], true);
+        }
+        finally
+        {
+            if (pending == request) pending = null;
+        }
+        if (!closed && session.Complete(revision, data) is { } view)
+            Post(new { type = "snapshot", revision, data = view });
+    }
+
+    private void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        if (closed || session is null || args.Source != DesktopPage.Address ||
+            PanelView.CoreWebView2.Source != DesktopPage.Address) return;
+        using var message = JsonDocument.Parse(args.WebMessageAsJson);
+        var body = message.RootElement;
+        if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("type", out var type) ||
+            type.ValueKind != JsonValueKind.String || !body.TryGetProperty("revision", out var version) ||
+            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int revision) ||
+            revision != session.Revision || session.Loading) return;
+        if (type.GetString() == "refresh") RefreshDesktop(false, null);
+        if (type.GetString() == "select" && body.TryGetProperty("id", out var choice) &&
+            choice.ValueKind == JsonValueKind.Number && choice.TryGetInt32(out int id))
+        {
+            if (session.Select(revision, id)) Post(new { type = "selected", revision, id });
+            else RefreshDesktop(false, null);
         }
     }
 
@@ -152,6 +233,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (e.Cancel) return;
         closed = true;
+        pending?.Cancel();
         hotKey?.Dispose();
     }
 
