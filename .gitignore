@@ -1,0 +1,6 @@
+bin/
+obj/
+*.WebView2/
+.vs/
+*.user
+/artifacts/
