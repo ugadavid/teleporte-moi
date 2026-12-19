@@ -35,4 +35,36 @@
     <XmlPoke XmlInputPath="$(ApplicationManifest)" Query="/*/*[local-name()='assemblyIdentity']/@version" Value="$(VersionPrefix)" />
     <XmlPoke XmlInputPath="$(ApplicationManifest)" Query="/*/*[local-name()='description']" Value="$(Product) $(VersionSuffix)-$(VersionPrefix)" />
   </Target>
+  <!-- Roslyn tente de lire le début de « alpha-… » comme un nombre et génère
+       une version produit Win32 nulle. Reprendre les deux DWORD de la version
+       fichier dans VS_FIXEDFILEINFO avant la copie des ressources vers l'apphost. -->
+  <UsingTask TaskName="AlignProductVersion" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var bytes = System.IO.File.ReadAllBytes(AssemblyPath);
+        int offset = -1;
+        for (int i = 0; i <= bytes.Length - 52; i += 4)
+        {
+            if (BitConverter.ToUInt32(bytes,i) != 0xFEEF04BD ||
+                BitConverter.ToUInt32(bytes,i+4) != 0x10000) continue;
+            if (offset >= 0) throw new System.IO.InvalidDataException("Plusieurs blocs de version");
+            offset = i;
+        }
+        if (offset < 0) throw new System.IO.InvalidDataException("Version Win32 absente");
+        if (BitConverter.ToUInt64(bytes,offset+16) != BitConverter.ToUInt64(bytes,offset+8))
+        {
+            Array.Copy(bytes,offset+8,bytes,offset+16,8);
+            System.IO.File.WriteAllBytes(AssemblyPath,bytes);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="AlignNativeVersions" AfterTargets="CoreCompile" BeforeTargets="_CreateAppHost"
+          Condition="'$(DesignTimeBuild)' != 'true' and Exists('@(IntermediateAssembly)')">
+    <AlignProductVersion AssemblyPath="@(IntermediateAssembly)" />
+  </Target>
 </Project>
