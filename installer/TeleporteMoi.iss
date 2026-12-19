@@ -42,7 +42,8 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 [Messages]
 SetupWindowTitle=Installation de %1
 WelcomeLabel1=Bienvenue dans%nTéléporte-moi !
-WelcomeLabel2=Pilotez vos fenêtres d’une seule main, sans quitter le clavier.%n%nCet assistant va installer Téléporte-moi ! pour votre compte Windows.%n%nCliquez sur « Suivant » pour continuer.
+WelcomeLabel2=Pilotez vos fenêtres d’une seule main,%nsans quitter le clavier.%n%nCet assistant va installer Téléporte-moi !%npour votre compte Windows.
+ClickNext=Cliquez sur « Suivant » pour continuer.
 InstallingLabel=Veuillez patienter quelques instants.
 SetupAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nPrès de l’horloge, ouvrez le menu du renard et choisissez « Quitter ». Si nécessaire, utilisez le chevron des icônes masquées. Vous pouvez aussi ouvrir le panneau et appuyer sur Alt + F4.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la mise à jour.
 UninstallAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nChoisissez « Quitter » dans le menu du renard près de l’horloge ou appuyez sur Alt + F4 dans le panneau. La croix masque le panneau.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la désinstallation.
@@ -60,14 +61,20 @@ Name: "{userdesktop}\{#Product}"; Filename: "{app}\{#Binary}"; WorkingDir: "{app
 [Code]
 procedure InitializeWizard();
 begin
-  WizardForm.WelcomeLabel1.Font.Size := 17;
+  WizardForm.WelcomeLabel1.Left := WizardForm.WelcomeLabel1.Left + ScaleX(20);
+  WizardForm.WelcomeLabel1.Top := ScaleY(40);
+  WizardForm.WelcomeLabel1.Font.Size := 19;
   WizardForm.WelcomeLabel1.Font.Color := $372210;
   WizardForm.WelcomeLabel1.Height := ScaleY(74);
+  WizardForm.WelcomeLabel2.Left := WizardForm.WelcomeLabel1.Left;
+  WizardForm.WelcomeLabel2.Width := WizardForm.WelcomePage.Width - WizardForm.WelcomeLabel2.Left - ScaleX(20);
   WizardForm.WelcomeLabel2.Top := WizardForm.WelcomeLabel1.Top + ScaleY(90);
   WizardForm.WelcomeLabel2.Height := WizardForm.WelcomePage.Height - WizardForm.WelcomeLabel2.Top;
   WizardForm.WelcomeLabel2.Font.Size := 11;
   WizardForm.WelcomeLabel2.Font.Color := $68452A;
   WizardForm.PageNameLabel.Font.Color := $372210;
+  WizardForm.WizardSmallBitmapImage.Left := WizardForm.WizardSmallBitmapImage.Left - ScaleX(14);
+  WizardForm.WizardSmallBitmapImage.Top := ScaleY(4);
   WizardForm.FinishedHeadingLabel.Font.Color := $372210;
 end;
 
