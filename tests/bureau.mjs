@@ -10,7 +10,7 @@ import { keys, pointer } from './actions.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const build = join(root, 'tests/Bureau.Tests/bin/Release/net10.0-windows');
-const out = join(root, 'artifacts/TM-003/bureau');
+const out = join(root, 'artifacts/TM-004/bureau');
 await mkdir(out, { recursive:true });
 const literal = 'L’été « A & B » "<img src=x onerror=alert(1)>"';
 const name = 'document.querySelector("#tname").textContent';
@@ -22,7 +22,7 @@ async function until(page, expression) {
     if (await page.evaluate(expression)) return;
     await pause(40);
   }
-  throw Error('Condition absente · ' + expression);
+  throw Error('Condition absente · ' + expression+' / '+await page.evaluate('document.querySelector(".status").textContent'));
 }
 
 // Valeurs attendues en pixels physiques depuis le coin supérieur gauche du bureau englobant.
@@ -126,7 +126,8 @@ for (const n of [1,2,3,10]) {
     if (n !== 3) continue;
     await p.send('Emulation.setDeviceMetricsOverride',{width:688,height:950,deviceScaleFactor:1,mobile:false});
     const before = await p.evaluate('Array.from(document.querySelectorAll(".win"),b=>b.style.cssText)');
-    await keys(p,'3wq');
+    await keys(p,'3w');
+    await pointer(p,'q');
     assert(await p.evaluate('!!document.querySelector(".monitor[data-go=\'3\'] .pending")'));
     await capture(p,'apercu',688);
     await p.send('Emulation.clearDeviceMetricsOverride');
@@ -135,7 +136,7 @@ for (const n of [1,2,3,10]) {
     assert(await p.evaluate('!!document.querySelector(".monitor[data-go=\'2\'] .pending")'));
     await keys(p,'!');
     assert(await p.evaluate('!document.querySelector(".pending")'));
-    await keys(p,'xrevzy ');
+    await keys(p,'xrevy');
     assert(await p.evaluate('document.querySelector(".status").textContent.includes("Indisponible")'));
     await pointer(p,'a',true);
     await pointer(p,'item1',true);
@@ -170,9 +171,97 @@ for (const n of [1,2,3,10]) {
     await until(p,detail+'.includes("N° 1 ")');
     await keys(p,'a');
     assert.equal(await p.evaluate('document.querySelector(".item[aria-pressed=true]").dataset.go'),'item3');
+    await keys(p,'!');
+    await pointer(p,'f5',true);
+    await until(p,loaded);
+    await keys(p,'a2');
+    await until(p,detail+'.includes("N° 2")');
+    await moves(p);
     console.log('OK · clavier, focus, première frappe pendant F5, pages, clic unique, aperçu, commandes bloquées et titres');
   } finally {
     p?.close();
     if (child.exitCode === null) child.kill();
   }
+}
+
+
+async function moves(p) {
+  const status = 'document.querySelector(".status").textContent';
+  const undo = '!document.querySelector("[data-go=z]").disabled';
+  const positions = 'Array.from(document.querySelectorAll(".win:not(.pending)"),b=>b.style.cssText)';
+  const initial = await p.evaluate(positions);
+  await p.evaluate('window.seen=[]; chrome.webview.addEventListener("message",e=>{if(e.data.type==="snapshot")seen.push(e.data)})');
+  const expect = text => until(p,status+'.includes('+JSON.stringify(text)+')');
+  const intact = async()=>assert.deepEqual(await p.evaluate(positions),initial);
+  const from = await p.evaluate(detail);
+  for (const width of [688,390]) {
+    await p.send('Emulation.setDeviceMetricsOverride',{width,height:1450,deviceScaleFactor:1,mobile:false});
+    for (const mode of ['clair','sombre']) {
+      const suffix = '-'+mode+'-'+width;
+      await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode==='clair'?'light':'dark'}]});
+      await keys(p,'!3');
+      assert(!await p.evaluate(undo));
+      await pointer(p,'d');
+      await expect('Moitié droite');
+      await capture(p,'avant'+suffix,width);
+      await intact();
+      const bounds = selector => p.evaluate('(() => {const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()');
+      const preview = await bounds('.pending');
+      await pointer(p,'d',true);
+      await expect('Placement vérifié');
+      const visible = await bounds('.outline');
+      assert.deepEqual(visible,preview);
+      assert(await p.evaluate(undo));
+      assert(await p.evaluate(detail+'.includes("Écran 3")'));
+      await capture(p,'apres'+suffix,width);
+      await pointer(p,'z',true);
+      await expect('Position rétablie');
+      assert(!await p.evaluate(undo));
+      await intact();
+      assert.equal(await p.evaluate(detail),from);
+      await capture(p,'retour'+suffix,width);
+    }
+  }
+  await p.evaluate('seen.length=0');
+  await keys(p,'3dz');
+  await until(p,'seen.length===2');
+  await intact();
+  assert.deepEqual(await p.evaluate('seen.map(e=>e.data.controls.undo)'),[true,false]);
+  await keys(p,'3 z');
+  await until(p,'seen.length===4');
+  await intact();
+  await keys(p,'d');
+  await expect('Placement vérifié');
+  await keys(p,'dz');
+  await expect('déjà en place');
+  await pause(700);
+  assert(await p.evaluate(undo));
+  assert.equal(await p.evaluate('seen.length'),6);
+  await keys(p,'z');
+  await expect('Position rétablie');
+  await intact();
+  const total = await p.evaluate('seen.length');
+  await p.evaluate('(()=>{ const m=seen.at(-1), v={type:"move",context:m.context,revision:m.revision,id:m.data.target,screen:2,mode:"bd"}; for(const patch of [{id:1},{revision:0},{mode:"resize"},{x:0},{screen:0},{screen:9},{context:-1}])chrome.webview.postMessage({...v,...patch}) })()');
+  await p.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'d',code:'KeyD',windowsVirtualKeyCode:68,autoRepeat:true});
+  await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+  await keys(p,'9d');
+  await expect('absent');
+  await pause(700);
+  assert.equal(await p.evaluate('seen.length'),total);
+  await intact();
+  await keys(p,'!');
+  await p.evaluate('document.querySelector(".mode[data-go=q]").focus()');
+  await keys(p,'>');
+  assert(await p.evaluate('document.activeElement.matches(".mode:focus-visible")'));
+  await intact();
+  await keys(p,'>');
+  await expect('Moitié droite');
+  const enter={key:'Enter',code:'Enter',windowsVirtualKeyCode:13};
+  await p.send('Input.dispatchKeyEvent',{...enter,type:'keyDown',text:'\r'});
+  await p.send('Input.dispatchKeyEvent',{...enter,type:'keyUp'});
+  await expect('Placement vérifié');
+  await keys(p,'z');
+  await expect('Position rétablie');
+  await intact();
+  console.log('OK · aperçu = résultat, clic et Entrée, retour, séquences rapides, répétition, refus, messages périmés');
 }

@@ -1,16 +1,17 @@
 // Suite du fragment V2. Les données Windows n'entrent jamais dans du HTML.
 const bridge = window.chrome.webview;
-const disabled = 'Indisponible en lecture seule';
+const disabled = 'Indisponible · Placement et annulation uniquement';
 const families = [['b','Essentiels','columns-2'],['w','Quarts','grid-2x2'],['t','Tiers','columns-3']];
-const writes = ['v','x','r','e','z','y','space'];
+const writes = ['v','x','r','e','y'];
 const pageSize = 9;
 let desk = {screens:[], windows:[]}, revision = 0, busy = true, queue = [];
-let list = false, page = 0, group = 'b', destination = null, preview = null;
+let list = false, page = 0, group = 'b', destination = null;
+let context = 0, message = '', selecting = false, focusKey = null;
 const target = () => desk.windows.find(w => w.id === desk.target);
 const pages = () => Math.max(1, Math.ceil(desk.windows.length / pageSize));
 const say = message => $('.status').textContent = message;
 const pressed = (element, value) => element.setAttribute('aria-pressed', String(value));
-const previewScreen = () => destination ?? target()?.screen ?? desk.screens.find(s => s.primary)?.number ?? desk.screens[0]?.number;
+const previewScreen = () => destination ?? target()?.screen;
 const choice = k => groups[group].find(row => row[0] === k);
 const currentPage = () => Math.max(0, Math.floor(desk.windows.indexOf(target()) / pageSize));
 
@@ -89,25 +90,33 @@ function drawMap() {
     }
 }
 
-function showPreview(mode = preview) {
-    const n = previewScreen(), item = choice(mode);
-    const active = !!target() && !list && (destination !== null || !!item);
-    screens.querySelector('.pending')?.remove();
+function showPreview(key) {
+    const n = previewScreen(), item = choice(key);
+    const enabled = target() && !list && !desk.controls.reason;
+    const active = enabled && (destination !== null || !!item || key === 'space');
+    screens.querySelectorAll('.pending').forEach(p => p.remove());
     for (const s of desk.screens) {
-        const selected = active && s.number === n;
+        const selected = !!active && s.number === n;
         pressed(btn(s.number), selected);
         pressed(btn('screen'+s.number), selected);
-        if (selected) {
-            btn(n).querySelector('.reserve').innerHTML = '<span class="win pending" style="' +
-                css(item ? item[3] : [0,0,100,100]) + '"></span>';
-        }
     }
     const count = desk.windows.length;
     const info = count + (count === 1 ? ' fenêtre' : ' fenêtres') + (desk.incomplete ? ' · Relevé incomplet' : '');
-    if (list) say(info + ' · Choisis un numéro ou Échap');
-    else if (active) say('Aperçu · Écran ' + n + (item ? ' · ' + item[2] : '') + ' · Échap pour effacer');
-    else if (!desk.screens.length) say('Bureau indisponible · F5 pour réessayer');
-    else say(info + (target() ? ' · Cible en bleu · Placements en aperçu' : ' · A pour choisir'));
+    if (list) return say(info + ' · Choisis un numéro ou Échap');
+    if (desk.controls.reason) return say(desk.controls.reason);
+    if (active) {
+        if (!desk.screens.some(s => s.number === n)) return say('Écran ' + n + ' absent · Choisis un écran ou Échap');
+        const mode = item ? group + key : 'space';
+        for (const part of desk.controls.previews[n+'-'+mode] ?? []) {
+            const b = desk.screens[part.screen-1].bounds;
+            btn(part.screen).querySelector('.work').insertAdjacentHTML('beforeend',
+                '<span class="win pending" style="' + ratio(part.box,b) + '"></span>');
+        }
+        return say('Aperçu · Écran ' + n + ' · ' + (item ? item[2] : 'Garder la disposition'));
+    }
+    if (message) return say(message);
+    if (!desk.screens.length) return say('Bureau indisponible · F5 pour réessayer');
+    say(info + (target() ? ' · Cible en bleu · Choisis un placement' : ' · A pour choisir'));
 }
 
 function drawList() {
@@ -123,21 +132,22 @@ function drawList() {
 }
 
 function drawChoices() {
-    const inactive = target() ? '' : 'disabled title="Choisis une fenêtre avec A"';
-    pane.innerHTML = '<div class="tabs" role="group" aria-label="Familles de placements en aperçu">' +
+    const inactive = target() && !desk.controls.reason ? '' : 'disabled';
+    pane.innerHTML = '<div class="tabs" role="group" aria-label="Familles de placements">' +
         families.map(([k,label,ic]) => button(k, icon(ic)+label+keycap(k),'',
             'aria-pressed="' + (group===k) + '" ' + inactive)).join('') + '</div>' +
         '<div class="choices' + (group === 'w' ? ' four' : '') + '">' +
         groups[group].map(([k,label,,rect]) => button(k, mini(rect) +
             '<span class="keyline">' + label + keycap(k) + '</span>', 'mode', inactive)).join('') +
         '</div><div class="actions">' +
-        button('space','<kbd>Espace</kbd>Garder la disposition','','disabled') +
+        button('space','<kbd>Espace</kbd>Garder la disposition','keep',inactive) +
         button('y',icon('star')+'Mémoriser '+keycap('y'),'','disabled') + '</div>';
-    for (const k of ['space','y']) btn(k).title = disabled;
+    btn('y').title = disabled;
 }
 function render() {
     describe(btn('a'), target());
     btn('a').setAttribute('aria-expanded', String(list));
+    btn('z').disabled = list || !desk.controls.undo;
     drawMap();
     if (list) drawList(); else drawChoices();
     showPreview();
@@ -145,24 +155,38 @@ function render() {
 }
 function resetChoice() {
     list = false;
-    destination = preview = null;
+    destination = null;
     group = 'b';
 }
-function request(type, id) {
+function request(type, fields = {}) {
     busy = true;
-    bridge.postMessage({type, revision, id});
+    selecting = type === 'select';
+    bridge.postMessage({type, revision, context, ...fields});
+}
+function execute(mode) {
+    if (desk.controls.reason) return say(desk.controls.reason);
+    if (!desk.screens.some(s => s.number === previewScreen())) {
+        queue = [];
+        return showPreview();
+    }
+    if (mode === 'z' && !desk.controls.undo) return say('Aucun déplacement à annuler');
+    focusKey = document.activeElement.matches('.mode:focus-visible,.keep:focus-visible')
+        ? document.activeElement.dataset.go : null;
+    request('move', {id:desk.target, mode, screen:previewScreen()});
+    say(mode === 'z' ? 'Retour en cours…' : 'Vérification du placement…');
 }
 function activate(k, rowId) {
     if (busy) {
         // Pendant F5, le numéro d'une ligne visible peut changer de titulaire.
         // Conserver son identifiant ou ignorer le choix si elle disparaît.
-        if (list && /^(item)?[1-9]$/.test(k)) {
+        if (list && !selecting && /^(item)?[1-9]$/.test(k)) {
             rowId ??= desk.windows[page * pageSize + Number(k.at(-1)) - 1]?.id;
             if (!rowId) return;
         }
         if (queue.length < 24) queue.push([k,rowId]);
         return;
     }
+    message = '';
     if (k === 'f5') return request('refresh');
     if (writes.includes(k)) return say(disabled);
     if (k === 'esc' || k === 'a') {
@@ -186,48 +210,61 @@ function activate(k, rowId) {
         } else if (/^(item)?[1-9]$/.test(k)) {
             const row = rowId ? desk.windows.find(w => w.id === rowId)
                 : desk.windows[page * pageSize + Number(k.at(-1)) - 1];
-            if (row) request('select', row.id);
+            if (row) request('select', {id:row.id});
+            else { queue = []; say('Fenêtre absente · F5 pour actualiser'); }
         }
         return;
     }
     if (!target()) return say('Choisis une fenêtre avec A');
     if (k.startsWith('screen')) k = k.slice(6);
-    if (desk.screens.some(s => s.number === Number(k))) destination = Number(k);
+    if (/^[1-9][0-9]*$/.test(k)) destination = Number(k);
+    else if (desk.controls.reason) return say(desk.controls.reason);
+    else if (k === 'space' || k === 'z') return execute(k);
     else if (Object.hasOwn(groups,k)) {
         group = k;
-        preview = null;
         drawChoices();
         icons();
         btn(k).focus({preventScroll:true});
-    } else if (choice(k)) preview = k;
+    } else if (choice(k)) return execute(group + k);
     else return;
     showPreview();
 }
 
 root.addEventListener('click', e => {
     const b = e.target.closest('button[data-go]');
-    if (b && !b.disabled) activate(b.dataset.go);
+    if (!b || b.disabled || e.detail > 1 || (busy && b !== btn('a'))) return;
+    activate(b.dataset.go);
 });
 for (const event of ['pointerover','focusin','pointerout','focusout']) {
     pane.addEventListener(event, e => {
         if (busy || list || e.pointerType === 'touch') return;
-        const b = e.target.closest('button.mode');
+        const b = e.target.closest('button.mode,button.keep');
         if (!b || b.disabled || b.contains(e.relatedTarget)) return;
-        showPreview(event === 'pointerover' || event === 'focusin' ? b.dataset.go : preview);
+        showPreview(event === 'pointerover' || event === 'focusin' ? b.dataset.go : undefined);
     });
 }
 document.addEventListener('keydown', e => {
     if (e.isComposing || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }
     let k = e.key.toLowerCase();
     if (/^(Digit|Numpad)[1-9]$/.test(e.code)) k = e.code.slice(-1);
     if (k === 'escape') k = 'esc';
     if (k === ' ') k = 'space';
-    if (!writes.includes(k) && !['a','b','w','t','q','s','d','f','g','c','esc','f5'].includes(k)
+    if (!writes.includes(k) && !['a','b','w','t','q','s','d','f','g','c','esc','f5','space','z'].includes(k)
         && !/^[1-9]$/.test(k)) return;
     e.preventDefault();
     if (!e.repeat) activate(k);
 });
 bridge.addEventListener('message', ({data:m}) => {
+    context = m.context;
+    if (m.type === 'suspend') {
+        queue = [];
+        destination = null;
+        focusKey = null;
+        if (!m.loading && desk.controls) busy = false;
+        if (!busy) showPreview();
+        return;
+    }
     if (m.revision < revision) return;
     if (m.type === 'loading') {
         if (m.recall) {
@@ -248,19 +285,24 @@ bridge.addEventListener('message', ({data:m}) => {
         say('Lecture du bureau…');
         return;
     }
-    if (m.revision !== revision) return;
-    if (m.type === 'snapshot') {
-        desk = m.data;
-        page = Math.min(page, pages()-1);
-        destination = preview = null;
-    } else if (m.type === 'selected') {
-        desk.target = m.id;
+    if (m.type !== 'snapshot') return;
+    revision = m.revision;
+    const absent = destination !== null && !desk.screens.some(s => s.number === destination);
+    desk = m.data;
+    page = Math.min(page, pages()-1);
+    if (!absent) destination = null;
+    message = m.message ?? '';
+    if (!m.success) queue = [];
+    if (m.selected) {
         resetChoice();
         window.scrollTo(0,0);
         btn('a').focus({preventScroll:true});
-    } else return;
-    busy = false;
+    }
+    selecting = false;
     render();
+    if (focusKey) btn(focusKey)?.focus({preventScroll:true});
+    focusKey = null;
+    busy = false;
     const waiting = queue;
     queue = [];
     for (const [k,rowId] of waiting) activate(k,rowId);

@@ -4,10 +4,11 @@ using static TeleporteMoi.Native;
 
 namespace TeleporteMoi;
 
-internal sealed class WindowsDesktop : IDesktop
+internal sealed partial class WindowsDesktop : IDesktop
 {
     // Appelé dans WM_HOTKEY, avant tout changement d'activation. Aucun titre lu ici.
     public WindowKey? CaptureForeground() => Identify(GetForegroundWindow());
+    public bool PanelInFront(nint panel) => panel != 0 && GetForegroundWindow() == panel;
 
     private static WindowKey? Identify(nint hwnd)
     {
@@ -54,7 +55,7 @@ internal sealed class WindowsDesktop : IDesktop
         };
     }
 
-    private AppWindow? Inspect(nint hwnd, IVirtualDesktopManager desktops)
+    private AppWindow? Inspect(nint hwnd, IVirtualDesktopManager desktops, Display[] displays)
     {
         if (!IsWindowVisible(hwnd) || Identify(hwnd) is not { } key) return null;
         if (!Relevant(key.Class, GetWindowLongW(hwnd, -16), GetWindowLongW(hwnd, -20),
@@ -80,13 +81,14 @@ internal sealed class WindowsDesktop : IDesktop
         }
         var state = minimized ? "Réduite" : IsZoomed(hwnd) ? "Agrandie" : "Normale";
         var restore = minimized ? MonitorFromWindow(hwnd, 2) : 0;
-        return Valid(key) ? new(key, app, title.ToString().Trim(), state, frame, restore) : null;
+        if (!Valid(key)) return null;
+        var window = new AppWindow(key, app, title.ToString().Trim(), state, frame, restore);
+        return minimized ? window : Measure(window,displays);
     }
 
-    public Inventory Read(CancellationToken token)
+    private static List<Display> Monitors()
     {
         var monitors = new List<Display>();
-        var windows = new List<AppWindow>();
         var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var device = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
         for (uint i = 0; EnumDisplayDevicesW(null, i, ref device, 0); i++)
@@ -94,7 +96,6 @@ internal sealed class WindowsDesktop : IDesktop
             // DISPLAY_DEVICE_ATTACHED_TO_DESKTOP sans DISPLAY_DEVICE_MIRRORING_DRIVER.
             if ((device.Flags & 0x9) == 1) active.Add(device.Name);
         }
-        bool incomplete = false;
         if (!EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
         {
             var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
@@ -104,7 +105,17 @@ internal sealed class WindowsDesktop : IDesktop
                 ? (int)Math.Round(dpi * 100.0 / 96) : null;
             monitors.Add(new(monitor, info.Full.Pixels, info.Work.Pixels, (info.Flags & 1) != 0, scale));
             return true;
-        }, 0) || monitors.Count == 0) return new([], [], true);
+        }, 0)) return [];
+        return monitors;
+    }
+
+    public Inventory Read(CancellationToken token)
+    {
+        var monitors = Monitors();
+        if (monitors.Count == 0) return new([], [], true);
+        var sorted = Layout.Order(new(monitors,[]));
+        var windows = new List<AppWindow>();
+        bool incomplete = false;
 
         // Le gestionnaire COM reste sur ce seul thread de travail. En cas d'échec,
         // n'afficher aucune fenêtre dont le bureau virtuel n'est pas vérifiable.
@@ -119,7 +130,7 @@ internal sealed class WindowsDesktop : IDesktop
                 if (hwnd == shell) return true;
                 try
                 {
-                    if (Inspect(hwnd, desktops) is { } window) windows.Add(window);
+                    if (Inspect(hwnd, desktops, sorted) is { } window) windows.Add(window);
                 }
                 catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
                 {

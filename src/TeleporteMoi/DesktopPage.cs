@@ -28,8 +28,8 @@ internal static class DesktopPage
         int At(string marker) => source.IndexOf(marker, StringComparison.Ordinal);
         string html = source[..At("const loc=")]
             .Replace("Maquette V2", "Bureau réel")
-            .Replace("Simulation sur trois écrans", "Bureau réel en lecture seule")
-            .Replace("Simulation · V2", "Bureau réel · Lecture seule")
+            .Replace("Simulation sur trois écrans", "Bureau réel avec déplacements")
+            .Replace("Simulation · V2", "Bureau réel · Déplacement")
             .Replace("Captures d’écran", "Lecture du bureau…")
             .Replace("Les trois écrans de Zenith Ice", "Écrans numérotés par l’atelier")
             .Replace("Écran de destination", "Écrans · numéros de l’atelier")

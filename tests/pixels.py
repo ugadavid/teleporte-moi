@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 import sys
 
-folder = Path(__file__).resolve().parents[1] / "artifacts" / "TM-003" / "simulation" / "vues"
+folder = Path(__file__).resolve().parents[1] / "artifacts" / "TM-004" / "simulation" / "vues"
 count, total, changed = 0, 0, 0
 for name in sys.argv[1:]:
     with Image.open(folder / f"{name}-edge.png") as edge, Image.open(folder / f"{name}-wpf.png") as app:

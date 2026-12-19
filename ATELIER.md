@@ -1,30 +1,46 @@
 # Téléporte-moi ! · Atelier Windows V2
 
-Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel · Lecture seule**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
+Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel · Déplacement**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
 
 ## Essai d’une minute
 
-1. Ouvrez deux **fenêtres** de Bloc-notes, par exemple « Orion » et « Lyre ». Deux onglets d’une même fenêtre partagent une seule entrée.
-2. Placez-vous dans la première. Faites **Alt gauche + ²** (la touche à gauche du 1 sur AZERTY français), puis relâchez. Vérifiez le titre dans le bandeau et le contour bleu sur la carte.
-3. Refaites **Alt + ²** pour ranger le panneau. Passez à la seconde fenêtre et rappelez-le. Le titre doit suivre. En cas d’homonymie, regardez le numéro après « N° ».
-4. Appuyez sur **A**, puis sur le chiffre de la première fenêtre, sans Maj. Seule la cible du panneau change. Faites **A**, **Échap**, puis **F5**. La sélection doit rester la même tant que la fenêtre existe.
-5. Essayez **1**, **W**, **Q** pour prévisualiser le quart supérieur gauche. **Échap** efface le tracé ambré. Rangez le panneau et vérifiez que les fenêtres n’ont pas bougé.
+1. Ouvrez une fenêtre de Bloc-notes en taille normale. Placez-la librement sur l’écran de la VM.
+2. Depuis Bloc-notes, faites **Alt gauche + ²** (la touche à gauche du 1 sur AZERTY français), puis relâchez. Le bandeau doit désigner cette fenêtre. Vérifiez le contour bleu sur la carte.
+3. Appuyez sur **D**. Bloc-notes occupe la moitié droite de la zone de travail et le panneau garde le clavier. **Z** doit rendre à Bloc-notes sa position et ses dimensions de départ.
+4. Essayez **D**, **Q**, **Z**, **Z** sans pause imposée. Vous devez retrouver à nouveau le point de départ.
+5. Avec un seul écran, essayez **3**, **D**. Le panneau signale l’écran absent et la fenêtre reste immobile. **Échap** efface cette préparation. Refaites **Alt + ²** pour ranger le panneau.
 
 ## Lire le panneau
 
-| Geste | Effet en lecture seule |
+Les placements agissent immédiatement sur la seule cible sélectionnée, sans confirmation. Le bleu suit sa position observée. Le pointillé ambré indique un aperçu. Survolez une tuile ou donnez-lui le focus pour prévisualiser. Retirez le pointeur pour effacer cet aperçu. Un clic unique, Entrée sur la tuile ou sa touche exécute le placement.
+
+| Geste | Effet dans le panneau |
 | --- | --- |
-| Alt + ² | Au premier plan, réduit le panneau. Depuis une autre application, le rappelle et reprend la fenêtre d’origine si elle est identifiable. |
-| A ou clic sur le bandeau | Ouvre ou referme la liste. La cible a un fond bleu. Le focus clavier a un contour en pointillé. |
-| 1 à 9 dans la liste | Choisit la ligne portant cette touche sur la page courante. Le numéro de session après « N° » reste attaché à la fenêtre entre les relevés. |
+| Alt + ² | Réduit le panneau actif. Depuis une autre application, le rappelle avec la fenêtre d’origine et la famille Essentiels. |
+| A ou clic sur le bandeau | Ouvre ou referme la liste. Une ligne bleue repère la cible. Le contour pointillé indique le focus. |
+| 1 à 9 dans la liste | Choisit une ligne de la page, rangée haute sans Maj ou pavé numérique. « N° » identifie la fenêtre dans la session, même en cas d’homonymie. |
 | Q / D dans la liste | Page précédente / suivante. Tab et Entrée ou un clic fonctionnent aussi. Échap abandonne le choix. |
-| F5 ou Actualiser | Relit le bureau sans prendre le panneau pour cible. Une fenêtre fermée disparaît. Il n’y a pas de surveillance continue. |
-| Chiffre d’écran, puis B / W / T et touche du placement | Aperçu des essentiels, quarts ou tiers. Les positions relevées restent intactes. Au-delà de neuf écrans, utilisez Tab et Entrée sur les légendes. |
-| Alt + F4 ou croix | Ferme l’atelier et libère son raccourci. |
+| Chiffre d’écran ou clic sur la carte | Prépare la destination sans déplacer. Par défaut, le placement utilise l’écran de la cible. Au-delà de neuf écrans, utilisez Tab et Entrée sur les légendes. |
+| B / W / T | Choisit une famille de placements, sans action sur la fenêtre. |
+| Espace | Garde la disposition relative sur l’écran choisi. Sur le même écran, rien ne change. |
+| Échap | Abandonne la liste ou efface la préparation et revient aux Essentiels. |
+| Z ou Annuler | Revient d’un pas sur la cible courante. Chaque fenêtre a son historique de session. |
+| F5 ou Actualiser | Relit le bureau sans déplacer. Un changement extérieur de géométrie ou d’écrans invalide les retours devenus incompatibles. |
+| Alt + F4 ou croix | Ferme l’atelier, oublie les historiques et libère son raccourci. Les déplacements réalisés restent en place. |
 
-L’atelier numérote les écrans de gauche à droite, puis de haut en bas à abscisse égale. Ces numéros peuvent différer de ceux des Paramètres Windows. Survolez une légende pour voir la zone de travail. Une fenêtre à cheval peut apparaître sur plusieurs écrans avec une seule ligne dans la liste. Une fenêtre réduite ou hors écran reste sélectionnable sans miniature visible.
+| Famille | Q | S | D | F | G | C |
+| --- | --- | --- | --- | --- | --- | --- |
+| B · Essentiels | Moitié gauche | Agrandir | Moitié droite | Normal | — | Centrer |
+| W · Quarts | Haut gauche | Haut droit | Bas gauche | Bas droit | — | — |
+| T · Tiers | Tiers gauche | Tiers central | Tiers droit | Deux tiers gauche | Deux tiers droit | — |
 
-Le bandeau indique l’application, le numéro de session, l’écran de rattachement s’il est connu et l’état. Le titre est consultable au survol. Les commandes grisées sont indisponibles en lecture seule. La carte est dessinée à partir des dimensions. Les titres restent locaux et ne doivent pas apparaître dans les captures partagées.
+**Normal** reprend la position normale du début de la série. **Centrer** conserve les dimensions actuelles dans la limite de la zone utile. Depuis une fenêtre agrandie, il prend les dimensions de restauration.
+
+La numérotation de l’atelier suit les positions de gauche à droite puis de haut en bas à abscisse égale. Elle peut différer des Paramètres Windows. Une fenêtre à cheval peut apparaître sur plusieurs écrans avec une seule ligne dans la liste. Elle est rattachée à l’écran qui en contient la plus grande partie. Un écran demandé absent bloque le placement jusqu’à un choix valide ou Échap.
+
+Une fenêtre réduite ou hors écran reste identifiable. Rétablissez-la vous-même avant de la rappeler. Si une application refuse une taille, relisez le bandeau et la carte. Un retour reste proposé si un déplacement partiel peut être annulé. En cas de doute, utilisez F5 ou A. Les favoris, la mémorisation, les échanges, la récupération et l’ordre personnalisé sont indisponibles en mode réel.
+
+L’atelier ne lit pas le contenu des documents. Les titres restent locaux. Pour partager une capture, utilisez exclusivement la simulation ou le banc synthétique.
 
 ## Simulation et raccourci alternatif
 
@@ -65,14 +81,16 @@ python tests/clavier.py libre
 python tests/clavier.py libre --touche Q
 ```
 
-Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités et les projections. [bureau.mjs](tests/bureau.mjs) lance uniquement le fournisseur synthétique du banc pour tester la nouvelle vue. [atelier.mjs](tests/atelier.mjs) lance explicitement la simulation et son témoin Edge pour comparer 43 paires de captures. Ces deux scripts réservent des ports de diagnostic temporaires aux seuls profils de test. Les sorties restent sous `artifacts/TM-003/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
+Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités et les projections. [bureau.mjs](tests/bureau.mjs) lance uniquement le fournisseur synthétique du banc pour tester la nouvelle vue. [atelier.mjs](tests/atelier.mjs) lance explicitement la simulation et son témoin Edge pour comparer 43 paires de captures. Ces deux scripts réservent des ports de diagnostic temporaires aux seuls profils de test. Les sorties restent sous `artifacts/TM-004/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
 
-Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’atelier depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. Fermez les témoins après le test.
+Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’atelier depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. **F7** décale ce témoin de 36 unités WPF. **F8** l’agrandit ou le restaure. Fermez les témoins après le test.
 
 ```powershell
 dotnet run --project tests\Bureau.Tests -c Release --no-build -- --fenetres
 ```
 
-La sonde Python essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
+Pour les mesures sur VM mono-écran, créez un fichier vide `TM004-Notes.txt` et un dossier vide `TM004-Dossier` dans une zone de test. Utilisez deux fenêtres dédiées de Bloc-notes et de l’Explorateur. Depuis une autre console, `python tests/mesure.py` affiche uniquement les rectangles des témoins, leur état et la zone de travail. `--serie` suit les deux témoins WPF pendant une minute. La sonde n’envoie aucune commande aux applications.
 
-Voir le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).
+La sonde clavier essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
+
+Voir le [rapport TM-004](reports/TM-004_premiere_teleportation_reelle.md), le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).

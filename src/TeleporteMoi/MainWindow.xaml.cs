@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private readonly IDesktop? desktop;
     private readonly DesktopSession? session;
     private CancellationTokenSource? pending;
+    private volatile int context;
+    private readonly SemaphoreSlim operations = new(1,1);
 
     public MainWindow() : this(Environment.GetCommandLineArgs()[1..], null) { }
 
@@ -33,6 +35,11 @@ public partial class MainWindow : Window
         }
         shortcutArgs = options.ToArray();
         InitializeComponent();
+        Deactivated += (_,_) =>
+        {
+            ++context;
+            if (ready && session is not null) Post(new { type = "suspend", context, session.Loading });
+        };
         initialTitle = Title;
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width);
@@ -169,11 +176,16 @@ public partial class MainWindow : Window
         var token = request.Token;
         pending = request;
         int revision = session.Begin(recall, origin);
-        Post(new { type = "loading", revision, recall });
+        Post(new { type = "loading", revision, recall, context });
         Inventory data;
         try
         {
-            data = await Task.Run(() => desktop.Read(token), token)
+            data = await Task.Run(() =>
+            {
+                operations.Wait(token);
+                try { return desktop.Read(token); }
+                finally { operations.Release(); }
+            }, token)
                 .WaitAsync(TimeSpan.FromSeconds(5), token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
@@ -188,25 +200,84 @@ public partial class MainWindow : Window
             if (pending == request) pending = null;
         }
         if (!closed && session.Complete(revision, data) is { } view)
-            Post(new { type = "snapshot", revision, data = view });
+            SendView(view,session.Notice,recall || session.Notice is null);
+    }
+
+    private void SendView(DesktopView view, string? message, bool success, bool selected = false)
+    {
+        Post(new { type = "snapshot", revision = session!.Revision, data = view, message, success, selected, context });
     }
 
     private void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
         if (closed || session is null || args.Source != DesktopPage.Address ||
-            PanelView.CoreWebView2.Source != DesktopPage.Address) return;
-        using var message = JsonDocument.Parse(args.WebMessageAsJson);
+            PanelView.CoreWebView2.Source != DesktopPage.Address || session.Loading) return;
+        var json = args.WebMessageAsJson;
+        if (json.Length > 256) return;
+        using var message = JsonDocument.Parse(json);
         var body = message.RootElement;
-        if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("type", out var type) ||
-            type.ValueKind != JsonValueKind.String || !body.TryGetProperty("revision", out var version) ||
-            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int revision) ||
-            revision != session.Revision || session.Loading) return;
-        if (type.GetString() == "refresh") RefreshDesktop(false, null);
-        if (type.GetString() == "select" && body.TryGetProperty("id", out var choice) &&
-            choice.ValueKind == JsonValueKind.Number && choice.TryGetInt32(out int id))
+        bool Number(string name, out int value)
         {
-            if (session.Select(revision, id)) Post(new { type = "selected", revision, id });
-            else RefreshDesktop(false, null);
+            value = 0;
+            return body.TryGetProperty(name,out var field) && field.ValueKind == JsonValueKind.Number &&
+                field.TryGetInt32(out value);
+        }
+        if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("type", out var type) ||
+            type.ValueKind != JsonValueKind.String || !Number("revision",out var revision) ||
+            revision != session.Revision || !Number("context",out var epoch) || epoch != context) return;
+
+        int fields = body.EnumerateObject().Count();
+        if (type.GetString() == "refresh" && fields == 3) RefreshDesktop(false,null);
+        if (!Number("id",out int id)) return;
+        if (type.GetString() == "select" && fields == 4)
+        {
+            if (session.Select(revision,id)) SendView(session.Redraw(),null,true,true);
+            else SendView(session.Redraw(),"Fenêtre indisponible · F5 ou A",false);
+        }
+        if (type.GetString() != "move" || fields != 6 || !Number("screen",out int screen) ||
+            !body.TryGetProperty("mode",out var mode) || mode.ValueKind != JsonValueKind.String ||
+            session.Prepare(revision,id,mode.GetString()!,screen) is not { } request) return;
+        if (!desktop!.PanelInFront(new WindowInteropHelper(this).Handle) || WindowState == WindowState.Minimized)
+        {
+            SendView(session.Redraw(),"Commande abandonnée · Panneau inactif",false);
+            return;
+        }
+        MoveTarget(request);
+    }
+
+    private async void MoveTarget(MoveRequest request)
+    {
+        var epoch = context;
+        var handle = new WindowInteropHelper(this).Handle;
+        int revision = session!.Begin(false,null);
+        using var source = new CancellationTokenSource();
+        pending = source;
+        var token = source.Token;
+        bool Active() => context == epoch && desktop!.PanelInFront(handle);
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                operations.Wait(token);
+                try { return Placement.Run(desktop!,request,Active,token); }
+                finally { operations.Release(); }
+            },token).WaitAsync(TimeSpan.FromSeconds(6),token);
+            if (!closed && session.Finish(revision,result) is { } view)
+                SendView(view,result.Message,result.Success && context == epoch);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            source.Cancel();
+            if (!closed && session.Revision == revision)
+            {
+                Post(new { type = "suspend", context, loading = true });
+                RefreshDesktop(false,null);
+            }
+        }
+        finally
+        {
+            if (pending == source) pending = null;
         }
     }
 

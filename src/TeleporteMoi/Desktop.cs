@@ -17,7 +17,12 @@ internal readonly record struct RectPx(int X, int Y, int Width, int Height)
 
 internal readonly record struct WindowKey(nint Handle, uint Process, uint Thread, long Started, string Class);
 internal record Display(nint Handle, RectPx Bounds, RectPx Work, bool Primary, int? Scale);
-internal record AppWindow(WindowKey Key, string App, string Title, string State, RectPx? Frame, nint RestoreScreen = 0);
+internal record AppWindow(WindowKey Key, string App, string Title, string State, RectPx? Frame,
+    nint RestoreScreen = 0, RectPx? Normal = null, RectPx? RestoreOuter = null, string? Locked = null)
+{
+    internal Position? Position => Frame is { } frame
+        ? new(frame, Normal ?? frame, State == "Agrandie", RestoreOuter) : null;
+}
 internal record Inventory(List<Display> Displays, List<AppWindow> Windows, bool Incomplete = false);
 
 internal interface IDesktop
@@ -25,18 +30,25 @@ internal interface IDesktop
     WindowKey? CaptureForeground();
     Inventory Read(CancellationToken token);
     bool Valid(WindowKey key);
+    bool PanelInFront(nint panel);
+    Position? Apply(WindowKey key, Display[] displays, Position before, Position goal, Func<bool> active);
 }
 
 // Seuls ces objets, dépourvus de références Win32, peuvent partir vers la page.
 internal record ScreenView(int Number, RectPx Bounds, RectPx Work, bool Primary, int? Scale, string Orientation);
 internal record Part(int Screen, RectPx Box);
 internal record WindowView(int Id, string App, string Title, string State, int? Screen, Part[] Parts);
-internal record DesktopView(ScreenView[] Screens, WindowView[] Windows, int? Target, bool Incomplete);
+internal record DesktopView(ScreenView[] Screens, WindowView[] Windows, int? Target, bool Incomplete,
+    Controls Controls);
 
 internal sealed class DesktopSession(IDesktop desktop)
 {
     private Dictionary<int, WindowKey> keys = [];
     private int nextId;
+    private Inventory current = new([], []);
+    private readonly PlacementHistory history = new();
+    private int? targetId;
+    internal string? Notice { get; private set; }
     internal int Revision { get; private set; }
     internal WindowKey? Origin { get; private set; }
     internal WindowKey? Target { get; private set; }
@@ -52,8 +64,11 @@ internal sealed class DesktopSession(IDesktop desktop)
     internal DesktopView? Complete(int revision, Inventory data)
     {
         if (revision != Revision) return null;
-        var displays = data.Displays.OrderBy(d => d.Bounds.X).ThenBy(d => d.Bounds.Y)
-            .ThenByDescending(d => d.Primary).ToArray();
+        var displays = Layout.Order(data);
+        Notice = history.Check(data, Target);
+        if (current.Displays.Count > 0 && !displays.SequenceEqual(Layout.Order(current)))
+            Notice = "Écrans modifiés · Vérifie la destination";
+        current = data;
         var screens = displays.Select((d, i) => new ScreenView(i + 1, d.Bounds,
             d.Work.Intersect(d.Bounds).RelativeTo(d.Bounds), d.Primary, d.Scale,
             d.Bounds.Width < d.Bounds.Height ? "Portrait" : "Paysage")).ToArray();
@@ -98,7 +113,8 @@ internal sealed class DesktopSession(IDesktop desktop)
         }
         if (target is null) Target = null;
         Loading = false;
-        return new(screens, windows.ToArray(), target, data.Incomplete);
+        targetId = target;
+        return new(screens, windows.ToArray(), target, data.Incomplete, history.Panel(data, Target));
     }
 
     internal bool Select(int revision, int id)
@@ -107,5 +123,21 @@ internal sealed class DesktopSession(IDesktop desktop)
             return false;
         Target = key;
         return true;
+    }
+
+    internal DesktopView Redraw() => Complete(Begin(false, null), current)!;
+
+    internal MoveRequest? Prepare(int revision, int id, string mode, int screen)
+    {
+        if (Loading || revision != Revision || id != targetId || Target is not { } key ||
+            !Layout.Known(mode) || screen < 1 || screen > current.Displays.Count) return null;
+        return history.Plan(current, key, mode, screen);
+    }
+
+    internal DesktopView? Finish(int revision, MoveResult result)
+    {
+        if (revision != Revision) return null;
+        history.Record(result);
+        return Complete(revision, result.Data);
     }
 }

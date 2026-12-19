@@ -11,7 +11,20 @@ internal sealed class Fixture(int count) : IDesktop
     internal bool Available = true;
     internal int Delay;
     private int reads;
+    internal readonly Dictionary<WindowKey, Position> Positions = [];
+    internal int Writes;
+    internal Func<int,Position,Position?>? Effect;
+    internal List<Display>? Screens;
+    public Position? Apply(WindowKey key, Display[] displays, Position before, Position goal, Func<bool> active)
+    {
+        if (!active()) return null;
+        ++Writes;
+        var after = Effect == null ? goal : Effect(Writes,goal);
+        if (after != null) Positions[key] = after;
+        return after ?? before;
+    }
     public WindowKey? CaptureForeground() => null;
+    public bool PanelInFront(nint panel) => true;
     public bool Valid(WindowKey key) => Available && key == Key((int)key.Handle);
 
     public Inventory Read(CancellationToken token)
@@ -22,7 +35,7 @@ internal sealed class Fixture(int count) : IDesktop
         if (count >= 3) displays.Add(new(3, new(1920,-520,1080,1920), new(1920,-460,1080,1860), false, 150));
         for (int i = 4; i <= count; i++)
             displays.Add(new(i, new(3000+(i-4)*1000,0,1000,700), new(3000+(i-4)*1000,0,1000,660), false, 100));
-        var data = new Inventory(displays, [
+        var data = new Inventory(Screens ?? displays, [
             new(Key(1), "Bloc-notes", "Orion", "Normale", new(360,120,980,590)),
             new(Key(2), "Bloc-notes", "Orion", "Normale", new(-350,280,1000,600)),
             new(Key(3), "Explorateur", "Atlas", "Normale", new(-1370,260,1090,680)),
@@ -36,6 +49,12 @@ internal sealed class Fixture(int count) : IDesktop
             new(Key(11), "Explorateur", "Gravures", "Normale", new(-400,890,800,150)),
             new(Key(12), "Plume", "Fin de la visite", "Réduite", null, 1)
         ]);
+        for (int i=0; i<data.Windows.Count; ++i)
+        {
+            var w = data.Windows[i];
+            if (Positions.TryGetValue(w.Key,out var p))
+                data.Windows[i] = w with { Frame=p.Visible, Normal=p.Normal, State=p.Maximized ? "Agrandie" : "Normale" };
+        }
         if (++reads == 3) data.Windows.Reverse();
         return data;
     }
@@ -53,12 +72,16 @@ internal static class Program
             foreach (var name in new[] { "Orion", "Lyre" })
             {
                 var window = new Window {
-                    Width = 335, Height = 190, Title = "TM003 " + name,
-                    Content = new TextBlock { Text = name + "\nF6 · Titre commun ou initial", Margin = new(25) }
+                    Width = 535, Height = 390, Title = "TM004 " + name,
+                    Left = name == "Orion" ? 114 : 1160, Top = name == "Orion" ? 131 : 275,
+                    Content = new TextBlock { Text = name + "\nF6 · Titre commun ou initial\nF7 · Décaler\nF8 · Agrandir ou restaurer", Margin = new(25) }
                 };
                 window.KeyDown += (_, e) => {
                     if (e.Key == Key.F6)
-                        window.Title = window.Title == "TM003 Duo" ? "TM003 " + name : "TM003 Duo";
+                        window.Title = window.Title == "TM004 Duo" ? "TM004 " + name : "TM004 Duo";
+                    if (e.Key == Key.F7) window.Left += 36;
+                    if (e.Key == Key.F8) window.WindowState = window.WindowState == WindowState.Normal
+                        ? WindowState.Maximized : WindowState.Normal;
                 };
                 window.Show();
             }
@@ -71,6 +94,7 @@ internal static class Program
             new Application().Run(new MainWindow([], fixture));
             return;
         }
+        PlacementTests.Run();
         static void Check(bool test, string label)
         {
             if (!test) throw new Exception(label);
