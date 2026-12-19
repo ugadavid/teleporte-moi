@@ -15,7 +15,8 @@ for view in ['panneau-clair', 'panneau-sombre', 'presentation-clair', 'presentat
     assert count > 0
     if view.startswith('panneau'):
         x,y,a,b = diff.getbbox()
-        assert a-x <= 32 and b-y <= 32 and a <= 80 and b <= 80
+        # L'ancienne tuile de 32 px avait une ombre de 5 px de part et d'autre.
+        assert x >= 36 and y >= 33 and a <= 78 and b <= 75
     else:
         assert diff.crop((90,0,left.width,140 if view=='etroit' else 170)).getbbox() is None
         assert diff.crop((0,left.height-64,left.width,left.height)).getbbox() is None

@@ -10,6 +10,7 @@ if not sys.stdout.isatty():
 parser = argparse.ArgumentParser()
 parser.add_argument("attendu", choices=["libre", "occupe"])
 parser.add_argument("--touche", default="²", choices=["²", "Q"])
+parser.add_argument("--conflit", action="store_true", help="réserver pendant 45 s au maximum sur le témoin")
 args = parser.parse_args()
 
 user = ct.WinDLL("user32", use_last_error=True)
@@ -32,6 +33,10 @@ if args.touche == "²" and (scan != 0x29 or key in (0x32, 0x62)):
 
 # Un seul essai sur ce thread, sans boucle de messages ni acquisition de frappes.
 if user.RegisterHotKey(None, 1, 0x4001, key):
+    if args.conflit:
+        import time
+        print("Réservation de test",flush=True)
+        time.sleep(45)
     if not user.UnregisterHotKey(None, 1):
         raise ct.WinError(ct.get_last_error())
     state = "libre"

@@ -3,7 +3,6 @@ import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
 import sys
-import time
 from PIL import ImageGrab
 
 user = c.WinDLL("user32")

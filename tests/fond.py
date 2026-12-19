@@ -20,7 +20,8 @@ window = tk.Tk()
 window.title("TM005 · Témoin synthétique")
 window.configure(bg="#6282a8")
 window.geometry("1100x940+410+12")
-window.bind("<Button-1>", lambda e: print("fond-cliqué", flush=True))
+if "--livraison" not in sys.argv:
+    window.bind("<Button-1>", lambda e: print("fond-cliqué", flush=True))
 
 def capture(pid, name):
     assert re.fullmatch(r"[a-z0-9-]+", name)
@@ -56,6 +57,12 @@ def capture(pid, name):
                 return True
             left,top,right,bottom = box(handle)
             if right > x-16 and left < r+16 and bottom > y-16 and top < b+16 and right>left and bottom>top:
+                # Les deux calques du pointeur de recette couvrent l'écran entier.
+                # Autoriser sur demande uniquement ces calques non interactifs
+                # pour la simulation, jamais une fenêtre applicative.
+                if ("--pointeur" in sys.argv and "--livraison" in sys.argv and
+                        (left,top,right,bottom)==(0,0,1920,1080) and user.GetWindowLongW(hwnd,-20)==0x80800a8):
+                    return True
                 others.append(True)
             return True
         user.EnumWindows(check,0)

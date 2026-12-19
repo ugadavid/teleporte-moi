@@ -28,7 +28,8 @@ internal sealed class Fixture(int count) : IDesktop
         }
         return after ?? before;
     }
-    public WindowKey? CaptureForeground() => null;
+    internal WindowKey? Origin;
+    public WindowKey? CaptureForeground() => Origin;
     public bool PanelInFront(nint panel) => true;
     public bool Valid(WindowKey key) => Available && key == Key((int)key.Handle)
         && !(Scenario == "refus" && reads >= 2 && key == Key(10));
@@ -86,6 +87,11 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args is ["--resident"])
+        {
+            Resident.Run();
+            return;
+        }
         if (args is ["--discret"])
         {
             var app = new Application();
@@ -106,8 +112,7 @@ internal static class Program
         {
             var app = new Application();
             var panel = new MainWindow(["--simulation"],null);
-            var source = System.Windows.Interop.HwndSource.FromHwnd(
-                new System.Windows.Interop.WindowInteropHelper(panel).EnsureHandle());
+            new System.Windows.Interop.WindowInteropHelper(panel).EnsureHandle();
             if (!panel.HasTray || panel.IsVisible) throw new Exception("Démarrage invisible");
             panel.Tray!.Remove();
             if (panel.HasTray) throw new Exception("Suppression");

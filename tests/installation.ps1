@@ -13,6 +13,18 @@ $app = Join-Path $env:LOCALAPPDATA 'Programs/TeleporteMoi'
 $exe = Join-Path $app 'TeleporteMoi.exe'
 $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
 if ($version -cne "$($manifest.version)+$($manifest.sourceRevision)") { throw 'Révision installée différente' }
+if ($manifest.PSObject.Properties.Name -contains 'windowsVersion') {
+    foreach ($path in $exe,$setup) {
+        $info = (Get-Item -LiteralPath $path).VersionInfo
+        if ($info.FileVersionRaw.ToString() -ne $manifest.windowsVersion -or
+            $info.ProductVersionRaw.ToString() -ne $manifest.windowsVersion) { throw 'Version numérique différente' }
+    }
+    $pe = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe))
+    if (!$pe.Contains(('name="TeleporteMoi" version="{0}"' -f $manifest.windowsVersion)) -or
+        !$pe.Contains("<description>$($manifest.product) $($manifest.version)</description>")) {
+        throw 'Identité du manifeste applicatif différente'
+    }
+}
 $entries = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
     Where-Object { $_.GetValue('DisplayName') -eq $manifest.product })
 if ($entries.Count -ne 1 -or $entries[0].PSChildName -ne 'ugadavid.TeleporteMoi_is1' -or

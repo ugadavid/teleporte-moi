@@ -20,7 +20,8 @@ const settings=join(process.env.LOCALAPPDATA,'TeleporteMoi',before?'':'Simulatio
 try {
   assert.deepEqual(JSON.parse(await readFile(settings,'utf8')),{theme:'auto',amount:0});
 } catch(e) { if(e.code!=='ENOENT')throw e }
-const bg=spawn('python',['-X','utf8',join(root,'tests/fond.py'),'--livraison'],{stdio:['pipe','pipe','inherit']});
+const bg=spawn('python',['-X','utf8',join(root,'tests/fond.py'),'--livraison',
+  ...(process.argv.includes('--pointeur')?['--pointeur']:[])],{stdio:['pipe','pipe','inherit']});
 const lines=createInterface({input:bg.stdout})[Symbol.asyncIterator]();
 const ack=async()=>{
   const line=(await lines.next()).value;
@@ -49,6 +50,8 @@ async function capture(version,exe){
     };
     for(let i=0;i<60&&!await get('document.querySelector("#tm-deux").hasAttribute("data-ready")');i++)await pause(50);
     assert(await get('document.querySelector(".version").textContent.includes("Simulation")'));
+    if(process.argv.includes('--cadre')) await pause(25000);
+    for(let i=0;i<120&&!await get('document.hasFocus()');i++)await pause(150);
     assert.equal(await get('document.querySelector("#minimize").getAttribute("aria-label")'),before?'Réduire':'Masquer le panneau');
     await pointer(p,null);
     for(const [mode,theme] of [['light','clair'],['dark','sombre']]){

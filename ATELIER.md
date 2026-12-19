@@ -1,4 +1,4 @@
-# Téléporte-moi ! · alpha-0.1.6 · Édition personnelle
+# Téléporte-moi ! · alpha-0.1.6.1 · Édition personnelle
 
 Pilotez vos fenêtres d’une seule main, sans quitter le clavier.
 
@@ -16,13 +16,16 @@ Pilotez vos fenêtres d’une seule main, sans quitter le clavier.
 
 ## Panneau, apparence et aide
 
-Faites glisser le titre pour déplacer le panneau. Le haut reste en place si l’espace disponible le permet. Sur un écran court, utilisez Tab ou la molette pour parcourir le contenu. La croix et **Alt + F4** quittent l’application. Le bouton − du bandeau réduit le panneau dans la barre des tâches. Tab puis Entrée activent ce bouton. La touche moins ne fait rien. **Alt + ²** ou le rappel configuré réduit le panneau actif et le rappelle depuis une autre application. Si le rappel est indisponible, utilisez la barre des tâches.
+Faites glisser le titre pour déplacer le panneau. Le haut reste en place si l’espace disponible le permet. Sur un écran court, utilisez Tab ou la molette pour parcourir le contenu. Le renard reste près de l’horloge, parfois sous le chevron des icônes masquées. Les boutons − et × masquent le panneau. **Alt + ²** le masque aussi depuis toute vue active et le rappelle depuis une autre application. La touche moins seule ne fait rien. Cliquez sur le renard ou relancez depuis Démarrer pour ouvrir l’instance existante sans cible. Tapez alors **A**. Pour sortir, ouvrez le menu du renard et choisissez **Quitter**, ou tapez **Alt + F4** dans le panneau.
+
+- **F3 · Préférences** ouvre la première case. Les deux cases sont indépendantes et décochées par défaut. Pour lancer le renard seul à la connexion, tapez **F3 → Espace → Tab → Espace → Échap**. La première case gère le démarrage du compte courant, la seconde masque le panneau au lancement à froid, même manuel. La désactivation du démarrage se fait en décochant la première case. Quitter et Réinitialiser dans Apparence ne changent pas ces choix.
+- En cas d’écart, vérifiez Paramètres → Applications → Démarrage ou la présence d’un raccourci personnel dans le dossier Démarrage. Retirez vous-même un éventuel doublon. Le programme ne modifie ni ce raccourci ni l’approbation Windows.
 
 - **F2 · Apparence** ouvre directement le thème courant. **Q / D** parcourent Système, Clair et Sombre. **Tab** avance jusqu’au curseur (trois fois depuis Système, une fois depuis Sombre). **Q / D** ou les flèches changent la transparence du seul fond par pas de 1 %, de 0 à 34 %. **C** recentre le panneau.
 - **F1 · Aide** ouvre Présentation. **1 / 2 / 3 / 4** donnent accès à Présentation, Raccourcis, Version et Outils. **Q / D** passent d’une rubrique à l’autre. **W / S** font défiler le texte vers le haut ou le bas. Les flèches et les touches de page fonctionnent aussi.
-- **Échap** revient au panneau. Ces deux vues gardent les commandes de placement inactives. Pour poursuivre une préparation, utilisez Échap. Un rappel depuis une autre application choisit la nouvelle cible.
+- **Échap** revient au panneau. Ces trois vues gardent les commandes de placement inactives. Pour poursuivre une préparation, utilisez Échap. Un rappel depuis une autre application choisit la nouvelle cible.
 
-Le premier lancement suit la préférence des applications Windows avec un fond opaque. Les modifications s’appliquent immédiatement aux deux modes de Téléporte-moi ! Seuls le thème et le pourcentage sont enregistrés dans `%LOCALAPPDATA%\TeleporteMoi\apparence.json`. Un réglage absent ou invalide rétablit les valeurs initiales. Aucun réglage de Windows ne change.
+Le premier lancement suit la préférence des applications Windows avec un fond opaque. Les modifications s’appliquent immédiatement dans le mode courant. Seuls le thème et le pourcentage sont enregistrés dans `%LOCALAPPDATA%\TeleporteMoi\apparence.json`. Un réglage absent ou invalide rétablit les valeurs initiales. L’atelier et la simulation ont leurs propres sous-dossiers. Leurs options F3 sont temporaires. Seul le produit installé en mode réel peut enregistrer les choix de démarrage dans `HKCU\Software\ugadavid\TeleporteMoi` et sa commande `TeleporteMoi` dans la clé Run du compte.
 
 ## Lire le panneau
 
@@ -30,7 +33,7 @@ Les placements agissent immédiatement sur la seule cible sélectionnée, sans c
 
 | Geste | Effet dans le panneau |
 | --- | --- |
-| Alt + ² | Réduit le panneau actif. Depuis une autre application, le rappelle avec la fenêtre d’origine et la famille Essentiels. |
+| Alt + ² | Masque le panneau actif. Depuis une autre application, le rappelle avec la fenêtre d’origine et la famille Essentiels. |
 | A ou clic sur la carte de la cible | Ouvre ou referme la liste. Une ligne bleue repère la cible. Le contour pointillé indique le focus. |
 | 1 à 9 dans la liste | Choisit une ligne de la page, rangée haute sans Maj ou pavé numérique. « N° » identifie la fenêtre dans la session, même en cas d’homonymie. |
 | Q / D dans la liste | Page précédente / suivante. Tab et Entrée ou un clic fonctionnent aussi. Échap abandonne le choix. |
@@ -40,7 +43,7 @@ Les placements agissent immédiatement sur la seule cible sélectionnée, sans c
 | Échap | Abandonne la liste ou efface la préparation et revient aux Essentiels. |
 | Z ou Annuler | Revient d’un pas sur la cible courante. Le retour au départ réduit remet la fenêtre dans la barre des tâches avec ses paramètres de restauration. Chaque fenêtre a son historique de session. |
 | F5 ou Actualiser | Relit le bureau sans déplacer. Un changement extérieur de géométrie ou d’écrans invalide les retours devenus incompatibles. |
-| Alt + F4 ou croix | Ferme l’application, oublie les historiques et libère son raccourci. Les déplacements réalisés restent en place. |
+| Alt + F4 ou Quitter | Ferme l’application, oublie les historiques et libère son raccourci. Les déplacements réalisés restent en place. |
 
 | Famille | Q | S | D | F | G | C |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -81,11 +84,11 @@ La simulation conserve les trois écrans fictifs, les quatre fenêtres et toutes
 
 Remplacez Q par une lettre de A à Z disponible. Le choix vaut pour ce lancement. Le double-clic sans option reprend le bureau réel et Alt + ². Si vous changez de disposition, relancez l’application. Les deux touches 2 sont distinctes de ².
 
-Si une combinaison est invalide ou occupée, un message explique comment la changer. Validez avec Entrée et utilisez la barre des tâches. Une seconde instance ne reprend pas la combinaison de la première. Si Windows refuse la mise au premier plan, utilisez également la barre des tâches.
+Si le rappel est indisponible, le panneau l’indique sans bloquer la connexion. Utilisez le renard ou le raccourci Démarrer, puis quittez avant de changer de combinaison. L’infobulle et **F1 → 2** indiquent le rappel actif. Si Windows refuse l’activation, cliquez sur le panneau. En l’absence d’icône, le panneau reste accessible par la barre des tâches.
 
 ## Installer et retirer
 
-La version personnelle non signée vise Windows 11 x64. Le Setup installe .NET 10 et WPF dans le répertoire privé de l’application. Il détecte séparément le [runtime Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/#download). Le raccourci Bureau est facultatif. Pour retirer l’application après fermeture, ouvrez **Paramètres → Applications → Applications installées → Téléporte-moi ! → Désinstaller**. Les préférences, le profil WebView2 et les composants partagés restent en place.
+La version personnelle non signée vise Windows 11 x64. Le Setup installe .NET 10 et WPF dans le répertoire privé de l’application. Il détecte séparément le [runtime Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/#download). Le raccourci Bureau est facultatif. Pour retirer l’application après fermeture, ouvrez **Paramètres → Applications → Applications installées → Téléporte-moi ! → Désinstaller**. Le retrait supprime l’inscription gérée et les choix de démarrage. L’apparence, le profil WebView2 et les composants partagés restent en place.
 
 ## Fabriquer le paquet personnel
 
@@ -95,7 +98,7 @@ Dans PowerShell 7 sur Windows, avec le SDK .NET 10, Git et Inno Setup 7 avec le 
 .\installer\Build.ps1
 ```
 
-Si nécessaire, passez `-Iscc` avec le chemin du compilateur. Le [script](installer/Build.ps1) génère l’icône, publie en win-x64 autonome sans élagage, contrôle les ressources, réunit les notices, compile le [Setup](installer/TeleporteMoi.iss) et écrit son manifeste dans `artifacts/TM-006/alpha-0.1.6-<révision courte>`. Chaque fabrication utilise un dossier neuf. Les champs numériques Windows portent 0.1.6.0 et le libellé public est alpha-0.1.6. Après qualification du Setup exact, [Remise.ps1](installer/Remise.ps1) reçoit `-Build` avec ce dossier et `-TestedSha256` avec l’empreinte testée. Il refuse d’écraser une remise existante.
+Si nécessaire, passez `-Iscc` avec le chemin du compilateur. Le [script](installer/Build.ps1) utilise directement le [renard validé](installer/Renard/Lisez-moi.md), publie en win-x64 autonome sans élagage, contrôle les ressources, réunit les notices, compile le [Setup](installer/TeleporteMoi.iss) et écrit son manifeste dans `artifacts/TM-007/alpha-0.1.6.1-<révision courte>`. Chaque fabrication utilise un dossier neuf. Les champs numériques Windows portent 0.1.6.1 et le libellé public est alpha-0.1.6.1. Après qualification du Setup exact, [Remise.ps1](installer/Remise.ps1) reçoit `-Build` avec ce dossier et `-TestedSha256` avec l’empreinte testée. Il refuse d’écraser une remise existante.
 
 ## Compiler et contrôler
 
@@ -113,6 +116,8 @@ Fermez l’application pour les tests. Ils demandent aussi Edge, Node.js 24 et P
 ```powershell
 dotnet build tests\Bureau.Tests -c Release
 dotnet run --project tests\Bureau.Tests -c Release --no-build
+dotnet run --project tests\Bureau.Tests -c Release --no-build -- --renard
+dotnet run --project tests\Bureau.Tests -c Release --no-build -- --resident
 python tests/clavier.py libre
 node tests/palette.mjs --v3
 node tests/palette.mjs --natif
@@ -132,11 +137,13 @@ Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités, les proj
 
 Avec les options par défaut, exécutez `.\tests\installation.ps1 -Build <dossier-de-fabrication>` en remplaçant le dernier argument par le dossier contenant le Setup et le sous-dossier `publication`. La sonde vérifie les empreintes des fichiers, la révision, le menu Démarrer et l’entrée Windows.
 
-Préservez vos préférences et utilisez un profil de recette sur Système à 0 %. Sur la VM de test, fermez les applications de recette. Placez la Release validée `b16e2d6` dans `artifacts/TM-006/ref` avec ses dépendances et son document autonome. Pour la reconstruire au besoin, utilisez un clone distinct sur cette révision. Les deux commandes Node suivantes n’ouvrent que la simulation. Elles écrivent dans `artifacts/TM-006/`.
+Préservez vos préférences et utilisez un profil de recette sur Système à 0 %. Sur la VM de test, fermez les applications de recette. Utilisez d’abord `--avant` avec alpha-0.1.6 installée, puis mettez à jour sur place et utilisez `--apres`. Les captures de la simulation sont dans `artifacts/TM-007/`. Si nécessaire, `--cadre` donne 25 secondes pour activer l’aplat puis la palette. `--pointeur` tolère les calques transparents de l’outil de recette à 100 % sur cette VM. Vérifiez chaque vue et laissez le pointeur hors cadre.
 
 ```powershell
+node tests/livraison.mjs --avant
+# Mettre à jour le programme installé, puis comparer les simulations.
 node tests/atelier.mjs --installe
-node tests/livraison.mjs
+node tests/livraison.mjs --apres
 python -X utf8 tests/comparaison.py
 ```
 
@@ -163,6 +170,6 @@ Pour les mesures sur VM mono-écran, créez un fichier vide `TM004a-Notes.txt` e
 
 La sonde clavier essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
 
-Voir le [rapport TM-006](reports/TM-006_aide_et_livraison_Zenith_Ice.md) et les [comparaisons avec la version installée](reports/TM-006/README.md).
+Voir le [rapport TM-007](reports/TM-007_renard_demarrage_et_zone_de_notification.md), ses [preuves et parcours de recette](reports/TM-007/README.md), le [rapport TM-006](reports/TM-006_aide_et_livraison_Zenith_Ice.md) et les [comparaisons avec la version installée](reports/TM-006/README.md).
 
 Historique · [TM-005](reports/TM-005_panneau_flottant_apparence_et_aide.md) · [Galerie TM-005](reports/TM-005/README.md) · [TM-004a](reports/TM-004a_fenetres_reduites_et_selection_rapide.md) · [TM-004](reports/TM-004_premiere_teleportation_reelle.md) · [TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md) · [TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) · [TM-001](reports/TM-001_atelier_windows_v2.md)
