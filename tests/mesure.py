@@ -1,4 +1,4 @@
-"""Sonde ponctuelle en lecture seule des témoins TM004, sur la VM mono-écran."""
+"""Sonde ponctuelle en lecture seule des témoins sur la VM mono-écran."""
 import ctypes as c
 import sys
 import time
@@ -44,9 +44,9 @@ def check(handle, _):
         alias = name.split()[1]
         if alias != "Duo":
             targets[alias] = handle
-    elif name.startswith(("TM004-Notes","TM004a-Notes")) and "Bloc-notes" in name:
+    elif name.startswith(("TM004-Notes","TM004a-Notes","TM006-Notes")) and "Bloc-notes" in name:
         alias = "Notes"
-    elif name.startswith("TM004-Dossier"):
+    elif name.startswith(("TM004-Dossier","TM006-Dossier")):
         alias = "Dossier"
     else:
         return True

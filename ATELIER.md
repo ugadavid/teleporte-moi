@@ -1,18 +1,22 @@
-# Téléporte-moi ! · Atelier Windows · Panneau flottant
+# Téléporte-moi ! · alpha-0.1.6 · Édition personnelle
 
-Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
+Pilotez vos fenêtres d’une seule main, sans quitter le clavier.
+
+**Application installée.** Ouvrez **Téléporte-moi !** depuis le menu Démarrer. Le mode **Bureau réel** affiche les écrans et les fenêtres de votre session sans choisir de cible. **F1 → 3** affiche la version et sa révision. La [notice de transfert](installer/README_TRANSFERT.md) détaille les contrôles du paquet personnel, l’installation et la recette sur trois écrans.
+
+**Développement.** Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la Release de développement et la version installée partagent le même raccourci par défaut. Fermez l’une avant d’ouvrir l’autre.
 
 ## Essai d’une minute
 
-1. Lancez l’atelier. Ouvrez un Bloc-notes de test, laissez-le actif et appuyez sur **Alt gauche + ²** (à gauche du 1 sur AZERTY français). Vérifiez son titre en haut de la carte.
+1. Lancez l’application. Ouvrez un Bloc-notes de test, laissez-le actif et appuyez sur **Alt gauche + ²** (à gauche du 1 sur AZERTY français). Vérifiez son titre en haut de la carte.
 2. Appuyez sur **F2**, choisissez **Sombre** avec **Q** ou **D**, puis faites **Tab** une fois. Sur le curseur, maintenez **D** pour laisser apparaître le Bloc-notes derrière le panneau. Le Bloc-notes doit rester immobile.
 3. Faites **Échap**, puis **D**. Le Bloc-notes occupe la moitié droite. **Z** lui rend sa place. **S** agrandit la cible, puis **Z** la rétablit.
 4. Appuyez sur **F1**, puis **2** sans Maj. Parcourez les raccourcis avec **S** et **W**, puis faites **Échap**. **F2**, **C**, **Échap** recentrent le panneau. **Alt + ²** le range.
-5. Pour retrouver les réglages initiaux, rappelez l’atelier, ouvrez **F2**, choisissez **Réinitialiser**, puis **Terminé**.
+5. Pour retrouver les réglages initiaux, rappelez l’application, ouvrez **F2**, choisissez **Réinitialiser**, puis **Terminé**.
 
 ## Panneau, apparence et aide
 
-Faites glisser le titre pour déplacer le panneau. Le haut reste en place si l’espace disponible le permet. Sur un écran court, utilisez Tab ou la molette pour parcourir le contenu. La croix et **Alt + F4** quittent l’atelier. Le signe **−** le réduit dans la barre des tâches et conserve le raccourci.
+Faites glisser le titre pour déplacer le panneau. Le haut reste en place si l’espace disponible le permet. Sur un écran court, utilisez Tab ou la molette pour parcourir le contenu. La croix et **Alt + F4** quittent l’application. Le bouton − du bandeau réduit le panneau dans la barre des tâches. Tab puis Entrée activent ce bouton. La touche moins ne fait rien. **Alt + ²** ou le rappel configuré réduit le panneau actif et le rappelle depuis une autre application. Si le rappel est indisponible, utilisez la barre des tâches.
 
 - **F2 · Apparence** ouvre directement le thème courant. **Q / D** parcourent Système, Clair et Sombre. **Tab** avance jusqu’au curseur (trois fois depuis Système, une fois depuis Sombre). **Q / D** ou les flèches changent la transparence du seul fond par pas de 1 %, de 0 à 34 %. **C** recentre le panneau.
 - **F1 · Aide** ouvre Présentation. **1 / 2 / 3 / 4** donnent accès à Présentation, Raccourcis, Version et Outils. **Q / D** passent d’une rubrique à l’autre. **W / S** font défiler le texte vers le haut ou le bas. Les flèches et les touches de page fonctionnent aussi.
@@ -36,7 +40,7 @@ Les placements agissent immédiatement sur la seule cible sélectionnée, sans c
 | Échap | Abandonne la liste ou efface la préparation et revient aux Essentiels. |
 | Z ou Annuler | Revient d’un pas sur la cible courante. Le retour au départ réduit remet la fenêtre dans la barre des tâches avec ses paramètres de restauration. Chaque fenêtre a son historique de session. |
 | F5 ou Actualiser | Relit le bureau sans déplacer. Un changement extérieur de géométrie ou d’écrans invalide les retours devenus incompatibles. |
-| Alt + F4 ou croix | Ferme l’atelier, oublie les historiques et libère son raccourci. Les déplacements réalisés restent en place. |
+| Alt + F4 ou croix | Ferme l’application, oublie les historiques et libère son raccourci. Les déplacements réalisés restent en place. |
 
 | Famille | Q | S | D | F | G | C |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -46,7 +50,7 @@ Les placements agissent immédiatement sur la seule cible sélectionnée, sans c
 
 **Normal** reprend la position normale du début de la série. **Centrer** conserve les dimensions actuelles dans la limite de la zone utile. Depuis une fenêtre agrandie ou réduite, il prend les dimensions de restauration.
 
-La numérotation de l’atelier suit les positions de gauche à droite puis de haut en bas à abscisse égale. Elle peut différer des Paramètres Windows. Une fenêtre à cheval peut apparaître sur plusieurs écrans avec une seule ligne dans la liste. Elle est rattachée à l’écran qui en contient la plus grande partie. Un écran demandé absent bloque le placement jusqu’à un choix valide ou Échap.
+La numérotation de l’application suit les positions de gauche à droite puis de haut en bas à abscisse égale. Elle peut différer des Paramètres Windows. Une fenêtre à cheval peut apparaître sur plusieurs écrans avec une seule ligne dans la liste. Elle est rattachée à l’écran qui en contient la plus grande partie. Un écran demandé absent bloque le placement jusqu’à un choix valide ou Échap.
 
 **Une fenêtre réduite reste dans la barre des tâches** pendant la sélection, F5 et les aperçus. Seul un placement ou Espace la rétablit. Aucun contour bleu sur la carte avant le réveil. Un écran inconnu, une restauration incertaine ou hors écran peuvent bloquer le placement.
 
@@ -54,11 +58,18 @@ Vous pouvez continuer de taper pendant **F5**. Dans la liste, **D**, **1**, **D*
 
 Si une application refuse une taille, relisez le bandeau et la carte. Un retour reste proposé si un déplacement partiel peut être annulé. En cas de doute, utilisez F5 ou A. Les favoris, la mémorisation, les échanges, la récupération et l’ordre personnalisé sont indisponibles en mode réel.
 
-L’atelier ne lit pas le contenu des documents. Les titres restent locaux. Pour partager une capture, utilisez exclusivement la simulation ou le banc synthétique.
+L’application ne lit pas le contenu des documents. Les titres restent locaux. Pour partager une capture, utilisez exclusivement la simulation ou le banc synthétique.
 
 ## Simulation et raccourci alternatif
 
-Fermez l’atelier avant de changer de parcours. Depuis la racine dans PowerShell, choisissez une des commandes suivantes.
+Fermez l’application avant de changer de parcours. Pour la version installée, utilisez PowerShell et ajoutez les options souhaitées à l’exécutable.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\TeleporteMoi\TeleporteMoi.exe" --simulation
+& "$env:LOCALAPPDATA\Programs\TeleporteMoi\TeleporteMoi.exe" --raccourci Alt+Q
+```
+
+Depuis la racine du clone compilé, les commandes équivalentes restent disponibles.
 
 ```powershell
 .\Lancer-Teleporte-moi.cmd --simulation
@@ -68,9 +79,23 @@ Fermez l’atelier avant de changer de parcours. Depuis la racine dans PowerShel
 
 La simulation conserve les trois écrans fictifs, les quatre fenêtres et toutes les interactions de TM-002. Elle ne lit pas le bureau. Essayez **3**, **D**, **Z** pour placer puis ramener l’Explorateur. Le rappel conserve la sélection, la saisie, les favoris et les annulations de cette session.
 
-Remplacez Q par une lettre de A à Z disponible. Le choix vaut pour ce lancement. Le double-clic sans option reprend le bureau réel et Alt + ². Si vous changez de disposition, relancez l’atelier. Les deux touches 2 sont distinctes de ².
+Remplacez Q par une lettre de A à Z disponible. Le choix vaut pour ce lancement. Le double-clic sans option reprend le bureau réel et Alt + ². Si vous changez de disposition, relancez l’application. Les deux touches 2 sont distinctes de ².
 
 Si une combinaison est invalide ou occupée, un message explique comment la changer. Validez avec Entrée et utilisez la barre des tâches. Une seconde instance ne reprend pas la combinaison de la première. Si Windows refuse la mise au premier plan, utilisez également la barre des tâches.
+
+## Installer et retirer
+
+La version personnelle non signée vise Windows 11 x64. Le Setup installe .NET 10 et WPF dans le répertoire privé de l’application. Il détecte séparément le [runtime Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/#download). Le raccourci Bureau est facultatif. Pour retirer l’application après fermeture, ouvrez **Paramètres → Applications → Applications installées → Téléporte-moi ! → Désinstaller**. Les préférences, le profil WebView2 et les composants partagés restent en place.
+
+## Fabriquer le paquet personnel
+
+Dans PowerShell 7 sur Windows, avec le SDK .NET 10, Git et Inno Setup 7 avec le français, exécutez depuis une révision propre du clone la commande suivante.
+
+```powershell
+.\installer\Build.ps1
+```
+
+Si nécessaire, passez `-Iscc` avec le chemin du compilateur. Le [script](installer/Build.ps1) génère l’icône, publie en win-x64 autonome sans élagage, contrôle les ressources, réunit les notices, compile le [Setup](installer/TeleporteMoi.iss) et écrit son manifeste dans `artifacts/TM-006/alpha-0.1.6-<révision courte>`. Chaque fabrication utilise un dossier neuf. Les champs numériques Windows portent 0.1.6.0 et le libellé public est alpha-0.1.6. Après qualification du Setup exact, [Remise.ps1](installer/Remise.ps1) reçoit `-Build` avec ce dossier et `-TestedSha256` avec l’empreinte testée. Il refuse d’écraser une remise existante.
 
 ## Compiler et contrôler
 
@@ -83,7 +108,7 @@ dotnet build src\TeleporteMoi -c Release
 
 Le [projet WPF](src/TeleporteMoi/TeleporteMoi.csproj) copie le [document autonome](maquettes/v2/teleporte-moi-v2-autonome.html) tel quel. Le panneau réutilise le corps de la V2 et ses icônes Lucide avec leurs notices. Le bandeau, l’aide et les réglages sont intégrés aux ressources WPF. Le contrôle de composition demande la cible Windows 10.0.19041.0 du SDK. WebView2 utilise un profil distinct sous `%LOCALAPPDATA%\TeleporteMoi\AtelierV2` et la navigation InPrivate. Aucun serveur à lancer.
 
-Fermez l’atelier pour les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Tk et Pillow. Si nécessaire, définissez `EDGE_EXE` avec le chemin de Edge.
+Fermez l’application pour les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Tk et Pillow. Si nécessaire, définissez `EDGE_EXE` avec le chemin de Edge.
 
 ```powershell
 dotnet build tests\Bureau.Tests -c Release
@@ -103,6 +128,20 @@ Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités, les proj
 
 [bureau.mjs](tests/bureau.mjs) utilise un fournisseur synthétique. Ajoutez `--file` pour isoler les frappes pendant un relevé suspendu. [atelier.mjs](tests/atelier.mjs) lance la Release en simulation. Les ports de diagnostic temporaires sont réservés aux profils de test. Les sorties restent sous `artifacts/TM-005/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
 
+### Comparer l’installation à la version validée
+
+Avec les options par défaut, exécutez `.\tests\installation.ps1 -Build <dossier-de-fabrication>` en remplaçant le dernier argument par le dossier contenant le Setup et le sous-dossier `publication`. La sonde vérifie les empreintes des fichiers, la révision, le menu Démarrer et l’entrée Windows.
+
+Préservez vos préférences et utilisez un profil de recette sur Système à 0 %. Sur la VM de test, fermez les applications de recette. Placez la Release validée `b16e2d6` dans `artifacts/TM-006/ref` avec ses dépendances et son document autonome. Pour la reconstruire au besoin, utilisez un clone distinct sur cette révision. Les deux commandes Node suivantes n’ouvrent que la simulation. Elles écrivent dans `artifacts/TM-006/`.
+
+```powershell
+node tests/atelier.mjs --installe
+node tests/livraison.mjs
+python -X utf8 tests/comparaison.py
+```
+
+### Comparaison historique de la V2
+
 Pour refaire la comparaison historique avec la V2 dans un dossier de test neuf, exécutez les commandes suivantes depuis la racine. Elles n’écrasent ni la Release courante ni les anciennes preuves.
 
 ```powershell
@@ -114,7 +153,7 @@ node tests/palette.mjs --avant
 node tests/atelier.mjs --reference
 ```
 
-Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’atelier depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. **F7** décale ce témoin de 36 unités WPF. **F8** l’agrandit ou le restaure. **F9** le réduit. Pour tester le premier inventaire, réduisez les deux témoins avant de lancer l’atelier, dont un après F8. Pour provoquer un refus de taille sur la VM, appuyez sur **F11** dans le premier témoin en taille normale, puis sur **F9**. Sa largeur minimale de 1 100 unités dépasse la moitié de la zone de travail. Sélectionnez-le avec A et essayez D. Fermez les témoins après le test.
+Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’application depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. **F7** décale ce témoin de 36 unités WPF. **F8** l’agrandit ou le restaure. **F9** le réduit. Pour tester le premier inventaire, réduisez les deux témoins avant de lancer l’application, dont un après F8. Pour provoquer un refus de taille sur la VM, appuyez sur **F11** dans le premier témoin en taille normale, puis sur **F9**. Sa largeur minimale de 1 100 unités dépasse la moitié de la zone de travail. Sélectionnez-le avec A et essayez D. Fermez les témoins après le test.
 
 ```powershell
 dotnet run --project tests\Bureau.Tests -c Release --no-build -- --fenetres
@@ -124,4 +163,6 @@ Pour les mesures sur VM mono-écran, créez un fichier vide `TM004a-Notes.txt` e
 
 La sonde clavier essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
 
-Voir le [rapport TM-005](reports/TM-005_panneau_flottant_apparence_et_aide.md), les [comparaisons visuelles](reports/TM-005/README.md), le [rapport TM-004a](reports/TM-004a_fenetres_reduites_et_selection_rapide.md), le [rapport TM-004](reports/TM-004_premiere_teleportation_reelle.md), le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).
+Voir le [rapport TM-006](reports/TM-006_aide_et_livraison_Zenith_Ice.md) et les [comparaisons avec la version installée](reports/TM-006/README.md).
+
+Historique · [TM-005](reports/TM-005_panneau_flottant_apparence_et_aide.md) · [Galerie TM-005](reports/TM-005/README.md) · [TM-004a](reports/TM-004a_fenetres_reduites_et_selection_rapide.md) · [TM-004](reports/TM-004_premiere_teleportation_reelle.md) · [TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md) · [TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) · [TM-001](reports/TM-001_atelier_windows_v2.md)

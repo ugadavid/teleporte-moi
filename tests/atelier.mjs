@@ -12,7 +12,10 @@ import { probeClicks } from './premier-clic.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const reference = process.argv.includes('--reference');
-const build = join(root, reference ? 'artifacts/TM-005/reference' : 'src/TeleporteMoi/bin/Release/net10.0-windows10.0.19041.0');
+const installed = process.argv.includes('--installe');
+assert(!(installed && reference));
+const build = installed ? join(process.env.LOCALAPPDATA,'Programs/TeleporteMoi')
+  : join(root, reference ? 'artifacts/TM-005/reference' : 'src/TeleporteMoi/bin/Release/net10.0-windows10.0.19041.0');
 const refs = join(root, 'maquettes/v2');
 const html = 'teleporte-moi-v2-autonome.html';
 const original = await readFile(join(refs, 'teleporte-moi-v2.html'));
@@ -26,7 +29,7 @@ assert.equal(block, original.toString());
 assert.deepEqual(await readFile(join(build, html)), witness);
 console.log('OK · Empreintes, fragment et copie de sortie');
 
-const out = join(root, 'artifacts/TM-005/simulation');
+const out = join(root, installed ? 'artifacts/TM-006/simulation' : 'artifacts/TM-005/simulation');
 await mkdir(out, { recursive: true });
 const dir = await mkdtemp(join(out, 'profils-'));
 const edgeProfile = join(dir, 'Edge');

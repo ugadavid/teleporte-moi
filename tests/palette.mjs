@@ -214,13 +214,17 @@ async function views(p){
   await until(p,sel('.pager')+'.textContent.includes("2 / 2")');
   const focus=await p.evaluate('document.activeElement.dataset.go');
   await f1(p);
+  assert.equal(await p.evaluate(sel('#lecture p')+'.textContent'),'Pilotez vos fenêtres d’une seule main, sans quitter le clavier.');
   await keys(p,'2');
   const shortcuts=await p.evaluate(sel('#lecture')+'.textContent');
   assert(shortcuts.includes('Alt + ²') && shortcuts.includes('F5') && shortcuts.includes('tiers'));
+  assert(shortcuts.includes('Le bouton − du bandeau réduit le panneau dans la barre des tâches. Alt + ² réduit le panneau actif'));
+  assert(!await p.evaluate('[...document.querySelectorAll("#lecture kbd")].some(b=>b.textContent==="−")'));
   // Simuler le diagnostic de l'hôte sans réserver le raccourci d'une autre application.
   for (const available of [false,true]) {
     await p.evaluate('chrome.webview.dispatchEvent(new MessageEvent("message",{data:{type:"shortcut",label:"Alt + ²",available:'+available+'}}))');
     assert.equal(await p.evaluate(sel('#lecture')+'.textContent.includes("Alt + ² · indisponible")'),!available);
+    assert.equal(await p.evaluate(sel('#lecture')+'.textContent.includes("Utilisez la barre des tâches pour retrouver le panneau.")'),!available);
   }
   await keys(p,'d1zq ');
   await key(p,'F5',116);
