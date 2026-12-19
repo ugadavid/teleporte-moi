@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as pause } from 'node:timers/promises';
 import { checkNoCode, reset, keys, pointer } from './actions.mjs';
+import { probeClicks, firstClick } from './premier-clic.mjs';
 
 const views = {
   accueil:'', destination:'3', quarts:'3w', tiers:'t', fenetres:'a',
@@ -34,20 +35,11 @@ function metrics() {
   };
 }
 
-async function probe(page) {
+async function checkDigit3(page) {
   await page.send('Emulation.setFocusEmulationEnabled', { enabled:true });
   await checkNoCode(page);
   await keys(page, '3');
   assert.equal(await page.evaluate('document.querySelector(".monitor[aria-pressed=true]").dataset.go'), '3');
-  await reset(page);
-  // Quitter l’aperçu « Normal » par un clic au centre de la miniature Chrome.
-  await keys(page, '>'.repeat(15));
-  assert.equal(await page.evaluate('document.activeElement.dataset.go'), 'f');
-  const dest = () => page.evaluate('document.querySelector(".monitor[aria-pressed=true]").dataset.go');
-  await pointer(page, '3', true);
-  const first = await dest();
-  await pointer(page, '3', true);
-  return [first, await dest()];
 }
 
 export async function compare(edge, app, out) {
@@ -82,9 +74,8 @@ export async function compare(edge, app, out) {
   }
   console.log('Accueil natif', width, height, '· document', native.height, '· zoom 100 %');
   await capture('natif-accueil', width, native.height);
-  const probes = await both(probe);
-  console.log('Destination après clics 1 et 2 en quittant un aperçu (Edge, WebView2)', probes);
-  assert.deepEqual(probes[0], probes[1]);
+  await both(checkDigit3);
+  await probeClicks(edge, app);
   for (const [width, height] of [[688, 850], [390, 1050]]) {
     await both(p => p.send('Emulation.setDeviceMetricsOverride',
       { width, height, deviceScaleFactor:0, mobile:false }));
@@ -118,6 +109,14 @@ export async function compare(edge, app, out) {
         await capture(id, width, actual.height);
       }
       console.log(width, theme, '· 10 vues comparées');
+      if (width === 688) {
+        // Même destination. Clic direct côté témoin, après aperçu côté atelier.
+        await both(p => firstClick(p, p === app));
+        await pause(180);
+        const [ref, actual] = await both(p => p.evaluate('(' + metrics.toString() + ')()'));
+        assert.deepEqual(actual, ref);
+        await capture(width + '-' + theme + '-premier-clic', width, actual.height);
+      }
     }
   }
   console.log(icons.size, 'icônes Lucide');

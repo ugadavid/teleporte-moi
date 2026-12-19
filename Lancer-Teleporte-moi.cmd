@@ -7,4 +7,4 @@ if not exist "%atelier%" (
     pause
     exit /b 1
 )
-start "" "%atelier%"
+start "" "%atelier%" %*

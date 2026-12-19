@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -10,10 +12,14 @@ public partial class MainWindow : Window
 {
     private bool ready;
     private bool closed;
+    private GlobalHotKey? hotKey;
+    private WindowState restoreState = WindowState.Normal;
+    private readonly string initialTitle;
 
     public MainWindow()
     {
         InitializeComponent();
+        initialTitle = Title;
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width);
         Height = Math.Min(Height, area.Height);
@@ -21,6 +27,7 @@ public partial class MainWindow : Window
 
     private async void OpenPanel(object sender, RoutedEventArgs e)
     {
+        Loaded -= OpenPanel;
         var page = new Uri(Path.Combine(AppContext.BaseDirectory, "teleporte-moi-v2-autonome.html"));
         if (!File.Exists(page.LocalPath))
         {
@@ -49,6 +56,16 @@ public partial class MainWindow : Window
             PanelView.ZoomFactor = 1;
             web.NewWindowRequested += (_, args) => args.Handled = true;
             web.NavigationStarting += (_, args) => args.Cancel = new Uri(args.Uri) != page;
+            // Le focusout de la V2 redessine les miniatures pendant le clic.
+            // Le bouton stable reçoit l'appui et le relâchement, même sur le dessin.
+            await web.AddScriptToExecuteOnDocumentCreatedAsync("""
+                (() => {
+                    const style = new CSSStyleSheet();
+                    style.replaceSync('#tm-deux button.monitor * { pointer-events: none; }');
+                    document.adoptedStyleSheets.push(style);
+                })();
+                """);
+            if (closed) return;
             web.NavigationCompleted += (_, args) =>
             {
                 if (closed) return;
@@ -57,7 +74,12 @@ public partial class MainWindow : Window
                     Fail($"Impossible de charger la V2 ({args.WebErrorStatus}).");
                     return;
                 }
-                ready = true;
+                if (!ready)
+                {
+                    ready = true;
+                    // Sortir du rappel WebView2 avant tout éventuel dialogue.
+                    Dispatcher.InvokeAsync(EnableHotKey);
+                }
                 RestoreFocus(this, EventArgs.Empty);
             };
             web.Navigate(page.AbsoluteUri);
@@ -72,8 +94,44 @@ public partial class MainWindow : Window
         }
     }
 
+    private void EnableHotKey()
+    {
+        if (closed) return;
+        hotKey = new GlobalHotKey((HwndSource)PresentationSource.FromVisual(this), TogglePanel);
+        var warning = hotKey.Register(Environment.GetCommandLineArgs()[1..]);
+        if (warning is not null)
+        {
+            MessageBox.Show(this, warning +
+                "\n\nL’atelier reste accessible dans la barre des tâches. Pour changer de raccourci, " +
+                "relancez-le avec --raccourci Alt+Q ou une autre lettre disponible.",
+                "Téléporte-moi ! · Raccourci indisponible", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState != WindowState.Minimized) restoreState = WindowState;
+    }
+
+    private void TogglePanel()
+    {
+        if (IsActive && WindowState != WindowState.Minimized)
+        {
+            WindowState = WindowState.Minimized;
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized) WindowState = restoreState;
+        if (!IsActive && !Activate())
+        {
+            Title = initialTitle + " · Activation refusée par Windows, utilisez la barre des tâches";
+        }
+    }
+
     private void RestoreFocus(object? sender, EventArgs e)
     {
+        Title = initialTitle;
         // Attendre la fin de l’activation WPF sans voler le focus à une autre application.
         if (!ready) return;
         Dispatcher.InvokeAsync(() =>
@@ -89,9 +147,16 @@ public partial class MainWindow : Window
         Close();
     }
 
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel) return;
+        closed = true;
+        hotKey?.Dispose();
+    }
+
     private void ClosePanel(object? sender, EventArgs e)
     {
-        closed = true;
         PanelView.Dispose();
     }
 }

@@ -25,17 +25,10 @@ function scene() {
   return result;
 }
 
-export async function scenarios(page) {
-  const read = page.evaluate;
-  const type = seq => keys(page, seq);
-  const click = id => pointer(page, id, true);
-  const state = () => read('(' + scene.toString() + ')()');
-  const disabled = id => read('document.querySelector("[data-go=' + id + ']").disabled');
-  const names = () => read('[...document.querySelectorAll(".favrow strong")].map(b=>b.textContent)');
-  const initialNames = ['Lecture au centre', 'Rédaction en duo'];
+export function sceneCheck(page) {
   const start = { folder:[2,...left], story:[1,...normal], web:[3,...right] };
-  async function check(active, changes = {}) {
-    const actual = await state();
+  return async function check(active, changes = {}) {
+    const actual = await page.evaluate('(' + scene.toString() + ')()');
     const target = { ...start, ...changes };
     assert.equal(actual.active, active);
     delete actual.active;
@@ -45,7 +38,17 @@ export async function scenarios(page) {
       rect.slice(1).forEach((v, i) => assert.ok(Math.abs(actual[id][i+1]-v) < 0.05,
         id + ' mesuré ' + actual[id] + ' attendu ' + rect));
     }
-  }
+  };
+}
+
+export async function scenarios(page) {
+  const check = sceneCheck(page);
+  const read = page.evaluate;
+  const type = seq => keys(page, seq);
+  const click = id => pointer(page, id, true);
+  const disabled = id => read('document.querySelector("[data-go=' + id + ']").disabled');
+  const names = () => read('[...document.querySelectorAll(".favrow strong")].map(b=>b.textContent)');
+  const initialNames = ['Lecture au centre', 'Rédaction en duo'];
 
   await check('folder');
   assert.equal(await disabled('z'), true);
