@@ -75,7 +75,7 @@ async function native(before){
     const exe=before?'TeleporteMoi.exe':'Bureau.Tests.exe';
     const manual=process.argv.includes('--gestes');
     child=spawn(join(prefix,exe),before?['--simulation']:['--palette',manual?'--agrandir':'--cycle'],{cwd:profile,env:{...process.env,
-      WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0'}});
+      WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0'},stdio:['pipe','inherit','inherit']});
     p=await connect(join(profile,'EBWebView'),before?pathToFileURL(join(prefix,'teleporte-moi-v2-autonome.html')).href:'https://atelier.invalid/');
     const photo=async name=>{
       await pause(450);
@@ -155,8 +155,8 @@ async function run(args,action){
     await p.send('Emulation.setFocusEmulationEnabled',{enabled:true});
     await action(p);
     await click(p,'#quit');
-    for(let i=0;i<60 && child.exitCode===null;i++) await pause(50);
-    assert.equal(child.exitCode,0);
+    await pause(250);
+    assert.equal(child.exitCode,null);
   } finally {
     p?.close();
     if(child.exitCode===null)child.kill();
@@ -218,19 +218,27 @@ async function views(p){
   await keys(p,'2');
   const shortcuts=await p.evaluate(sel('#lecture')+'.textContent');
   assert(shortcuts.includes('Alt + ²') && shortcuts.includes('F5') && shortcuts.includes('tiers'));
-  assert(shortcuts.includes('Le bouton − du bandeau réduit le panneau dans la barre des tâches. Alt + ² réduit le panneau actif'));
+  assert(shortcuts.includes('Les boutons − et × masquent le panneau. Alt + ² masque le panneau actif'));
   assert(!await p.evaluate('[...document.querySelectorAll("#lecture kbd")].some(b=>b.textContent==="−")'));
   // Simuler le diagnostic de l'hôte sans réserver le raccourci d'une autre application.
   for (const available of [false,true]) {
-    await p.evaluate('chrome.webview.dispatchEvent(new MessageEvent("message",{data:{type:"shortcut",label:"Alt + ²",available:'+available+'}}))');
+    await p.evaluate('chrome.webview.dispatchEvent(new MessageEvent("message",{data:{type:"shortcut",tray:true,label:"Alt + ²",available:'+available+'}}))');
     assert.equal(await p.evaluate(sel('#lecture')+'.textContent.includes("Alt + ² · indisponible")'),!available);
-    assert.equal(await p.evaluate(sel('#lecture')+'.textContent.includes("Utilisez la barre des tâches pour retrouver le panneau.")'),!available);
+    assert.equal(await p.evaluate(sel('#lecture')+'.textContent.includes("Cliquez sur le renard ou relancez l’application.")'),!available);
   }
   await keys(p,'d1zq ');
   await key(p,'F5',116);
   await key(p,'Enter',13);
   await f2(p);
   await keys(p,'3zdq ');
+  await click(p,'#options');
+  assert.equal(await p.evaluate('document.activeElement.id'),'login');
+  await keys(p,' > ');
+  await until(p,'document.querySelector("#login").checked && document.querySelector("#background").checked');
+  await keys(p,'3zdq');
+  await key(p,'F5',116);
+  await key(p,'F3',114);
+  await key(p,'F3',114);
   await key(p,'F5',116);
   await f1(p);
   await keys(p,'!');
@@ -251,6 +259,9 @@ async function views(p){
       await click(p,'[data-theme='+theme+']');
       assert.equal(await media(theme==='light'?'dark':'light'),theme==='light'?light:dark);
       await snapshot('reglage-'+id);
+      await key(p,'F3',114);
+      await snapshot('preferences-'+id);
+      await f2(p);
       await click(p,'#prefs .finish');
       await snapshot('panneau-'+id);
       await click(p,'#help');

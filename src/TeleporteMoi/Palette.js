@@ -5,6 +5,7 @@ const bridge = chrome.webview;
 const post = (type,data={}) => bridge.postMessage({type,...data});
 const $ = s => document.querySelector(s);
 const root = $('#tm-deux'), top = $('.top'), tools = $('.tmb');
+const startup = $('#startup'), login = $('#login'), background = $('#background');
 const prefs = $('#prefs'), guide = $('#guide'), lecture = $('#lecture');
 const slider = $('#slider'), look = $('#look'), help = $('#help');
 const themes = [...prefs.querySelectorAll('[data-theme]')];
@@ -16,7 +17,8 @@ function size() {
     const buttons = tools.getBoundingClientRect();
     const header = top.getBoundingClientRect();
     let height = 2+header.height+$('.contents').getBoundingClientRect().height+$('.bar').getBoundingClientRect().height;
-    if (shown===guide) {
+    if (shown===startup) { login.focus(); post('startup'); }
+    else if (shown===guide) {
         // Mesurer le texte indépendamment de la hauteur laissée par la vue précédente.
         // Sur écran court, le texte défile entre les rubriques et le retour.
         const fixed = height-lecture.getBoundingClientRect().height;
@@ -50,7 +52,10 @@ slider.oninput = () => paint($('#schemes [aria-pressed=true]').dataset.theme,sli
 $('#reset').onclick = () => paint('auto',0);
 $('#center').onclick = () => post('center');
 $('#minimize').onclick = () => post('hide');
-$('#quit').onclick = () => post('close');
+$('#quit').onclick = () => post('hide');
+$('#options').onclick = () => open(startup);
+for (const box of [login,background])
+    box.onchange = () => post('startup',{choice:box.id,enabled:box.checked});
 
 const sim = info.simulation;
 const rows = items => '<dl>'+items.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl>';
@@ -62,17 +67,19 @@ function article() {
         return '<h3>Une fenêtre, un écran, une touche</h3>'+
           '<p>Pilotez vos fenêtres d’une seule main, sans quitter le clavier.</p>'+
           (sim?'<p>Vous êtes en simulation. Les trois écrans et les quatre fenêtres sont fictifs. Votre bureau reste intact.</p>':
-            '<p>Au lancement, aucune fenêtre n’est choisie. '+(available?'Depuis une application, tapez <kbd>'+shortcut+'</kbd> et relâchez. Le panneau retient la fenêtre active avant de prendre le clavier.':'Ouvrez le panneau depuis la barre des tâches. Le rappel est indisponible.')+'</p>')+
+            '<p>Au lancement, aucune fenêtre n’est choisie. '+(available?'Depuis une application, tapez <kbd>'+shortcut+'</kbd> et relâchez. Le panneau retient la fenêtre active avant de prendre le clavier.':'Rappel indisponible. Cliquez sur le renard ou relancez l’application.')+'</p>')+
           '<h3>Essayez en trois gestes</h3><p>① <kbd>A</kbd> puis le chiffre de la ligne choisit la fenêtre. ② Gardez son écran ou tapez <kbd>3</kbd> si vous avez trois écrans. ③ Tapez <kbd>D</kbd> pour la moitié droite. <kbd>Z</kbd> annule.</p>'+
           '<p>Sur un seul écran, <kbd>Q</kbd> puis <kbd>D</kbd> permettent de comparer gauche et droite. Survolez une tuile ou donnez-lui le focus pour prévisualiser sans déplacer.</p>'+
           (sim?'<p>Le bleu désigne le choix actif et le pointillé ambré, la destination préparée. Les numéros accompagnent les écrans quand vous changez leur ordre. Les fenêtres réduites se testent dans le mode réel.</p>':
             '<h3>Lire la carte</h3><p>Le contour bleu suit la fenêtre visible. Le pointillé ambré indique un aperçu. L’atelier numérote les écrans de gauche à droite, puis de haut en bas à position horizontale égale. Ces numéros peuvent différer de ceux de Windows.</p>'+
             '<p>Une fenêtre réduite reste dans la barre des tâches jusqu’au placement. <kbd>Espace</kbd> la rétablit, <kbd>Z</kbd> la réduit à nouveau. Chaque fenêtre garde son historique pendant la session.</p>'+
             '<p>Écran absent, cible fermée, déplacée ou taille imposée ? Lisez le message et utilisez <kbd>F5</kbd> ou <kbd>A</kbd>. Si un déplacement partiel subsiste, essayez <kbd>Z</kbd> quand Annuler est disponible.</p>')+
+          '<h3>Le renard près de l’horloge</h3><p>Les boutons − et × masquent le panneau. Cliquez sur le renard, parfois sous le chevron des icônes masquées, ou relancez Téléporte-moi ! depuis le menu Démarrer. Choisissez alors une fenêtre avec <kbd>A</kbd>. Clic droit puis Quitter ou <kbd>Alt + F4</kbd> dans le panneau pour quitter complètement.</p>'+
+          '<p><kbd>F3</kbd> ouvre les préférences. Pour démarrer discrètement à la connexion, cochez les deux cases avec Espace, Tab, Espace puis revenez par Échap. Décochez la première pour désactiver le lancement automatique.</p>'+
           '<p><kbd>F2</kbd> règle le thème et le fond. Dans Apparence, <kbd>C</kbd> recentre le panneau.</p>';
     case 1:
         return '<h3>Rappeler et choisir</h3>'+shortcuts([
-          [recall,available?'Ranger le panneau actif ou le rappeler.':'Utiliser la barre des tâches.'],
+          [recall,available?'Ranger le panneau actif ou le rappeler.':'Cliquer sur le renard ou relancer l’application.'],
           ['A','Ouvrir ou fermer la liste. Choisir la ligne avec les chiffres AZERTY sans Maj ou le pavé numérique.'],
           ...(sim?[]:[['Q / D','Dans la liste, page précédente ou suivante. Le numéro de session reste attaché à la fenêtre.'],
             ['F5','Actualiser la carte et la liste.']]),
@@ -88,10 +95,11 @@ function article() {
           ['F1 / F2','Aide / Apparence. Q et D parcourent les rubriques ou les thèmes. Dans l’aide, 1 à 4 ouvrent une rubrique, W et S font défiler.'],
           ['Tab','Atteindre le curseur. Q et D ou les flèches changent le pourcentage. C recentre le panneau.'],
           ['Échap','Revenir de la vue active ou abandonner la préparation.'],
-          ['Alt + F4','Fermer Téléporte-moi ! et libérer le raccourci, comme avec la croix.']])+
-          '<p>Le bouton − du bandeau réduit le panneau dans la barre des tâches. '+
-          (available?'<kbd>'+shortcut+'</kbd> réduit le panneau actif et permet de le rappeler.':
-            'Le rappel est indisponible. Utilisez la barre des tâches pour retrouver le panneau.')+'</p>'+
+          ['F3','Préférences de démarrage. Espace change la case et Tab passe à la suivante.'],
+          ['Alt + F4','Quitter complètement et libérer le raccourci, comme Quitter dans le menu du renard.']])+
+          '<p>Les boutons − et × masquent le panneau. '+
+          (available?'<kbd>'+shortcut+'</kbd> masque le panneau actif et permet de le rappeler.':
+            'Rappel indisponible. Cliquez sur le renard ou relancez l’application.')+'</p>'+
           '<h3>Simulation uniquement</h3><p>'+(sim?'Commandes disponibles sur les fenêtres fictives.':'Ces commandes sont désactivées sur le bureau réel. ')+
           ' V favoris, Y mémoriser, X échanger, R récupérer, E ordre des écrans.'+(sim?' F5 et la pagination de la liste sont réservés au bureau réel.':'')+'</p>';
     case 2:
@@ -121,7 +129,7 @@ function select(index) {
 }
 tabs.forEach((b,i)=>b.onclick=()=>select(i));
 function open(next,recall=false) {
-    if (next === shown) next = null;
+    if (!recall && next === shown) next = null;
     const previous = shown;
     if (!shown && next) {
         last = document.activeElement;
@@ -133,6 +141,7 @@ function open(next,recall=false) {
     if (shown) root.dispatchEvent(new Event('tools'));
     original.forEach(el=>el.hidden=!!shown);
     prefs.hidden = shown!==prefs;
+    startup.hidden = shown!==startup;
     guide.hidden = shown!==guide;
     look.setAttribute('aria-expanded',String(shown===prefs));
     help.setAttribute('aria-expanded',String(shown===guide));
@@ -143,7 +152,7 @@ function open(next,recall=false) {
         $('.scroll').scrollTop = scroll;
         const previousButton = last?.isConnected && last!==document.body ? last :
             (last?.dataset.go ? $('[data-go="'+last.dataset.go+'"]') : null);
-        (previousButton && !previousButton.disabled ? previousButton : previous===prefs?look:help).focus();
+        (previousButton && !previousButton.disabled ? previousButton : previous===guide?help:look).focus();
     }
 }
 look.onclick = ()=>open(prefs);
@@ -154,7 +163,23 @@ bridge.addEventListener('message',({data:m})=>{
         root.setAttribute('data-ready','');
         shortcut = m.label ?? 'Raccourci';
         available = m.available;
+        const warning = $('#warning');
+        warning.textContent = !m.tray ? 'Renard indisponible · Le panneau reste dans la barre des tâches. Alt + F4 pour quitter.' :
+            available ? '' : shortcut+' indisponible · Cliquez sur le renard ou relancez avec --raccourci Alt+Q après avoir quitté.';
+        warning.hidden = !warning.textContent;
         if (shown===guide) select(section);
+    }
+    if (m.type==='startup') {
+        login.checked = m.data.login;
+        background.checked = m.data.background;
+        $('#saved').textContent = m.data.notice;
+    }
+    if (m.type==='view') {
+        open(({prefs,guide,startup})[m.page] ?? null,true);
+        for (const code of m.keys) {
+            const key = code.startsWith('Digit') ? code.slice(-1) : code;
+            document.dispatchEvent(new KeyboardEvent('keydown',{key,code,cancelable:true}));
+        }
     }
     if (m.type==='unsaved') $('#unsaved').textContent = 'Réglage temporaire · Enregistrement impossible';
     if ((m.type==='recall'||m.type==='loading'&&m.recall) && shown) open(null,true);
@@ -163,10 +188,10 @@ bridge.addEventListener('message',({data:m})=>{
 // Intercepter avant les raccourcis des deux moteurs. Ne rien placer dans la file.
 document.addEventListener('keydown',e=>{
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-    if (e.key==='F1' || e.key==='F2') {
+    if (['F1','F2','F3'].includes(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!e.repeat) open(e.key==='F1'?guide:prefs);
+        if (!e.repeat) open(e.key==='F1'?guide:e.key==='F2'?prefs:startup);
         return;
     }
     if (!shown) {
@@ -187,6 +212,7 @@ document.addEventListener('keydown',e=>{
     }
     e.preventDefault();
     if (k==='escape') { if (!e.repeat) open(null); return; }
+    if (shown===startup) return;
     if (shown===prefs && k==='c') return post('center');
     if (shown===prefs && e.target===slider && ['q','d'].includes(k)) {
         slider.valueAsNumber += k==='d'?1:-1;

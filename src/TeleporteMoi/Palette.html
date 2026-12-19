@@ -1,13 +1,14 @@
 <div class="row top">
-<div class="brand"><span class="mark"><i data-lucide="send" aria-hidden="true"></i></span>Téléporte-moi ! <span class="version">{{mode}}</span></div>
+<div class="brand"><span class="mark"><img width="32" height="32" alt="" draggable="false" src="data:image/png;base64,{{fox}}"></span>Téléporte-moi ! <span class="version">{{mode}}</span></div>
 <div class="tmb"><button title="Favoris · V" aria-label="Favoris" type="button" class="star plain cursor-interaction" data-go="v" aria-pressed="false"><i data-lucide="star" aria-hidden="true"></i>Favoris <kbd>V</kbd></button>
 <button class="plain glyph" aria-label="Apparence (F2)" id="look" aria-expanded="false" aria-controls="prefs" title="Apparence · F2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg><span class="caption">Apparence</span></button>
 <button class="plain glyph" aria-label="Aide (F1)" id="help" aria-expanded="false" aria-controls="guide" title="Aide · F1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14M12 17v.1"/></svg></button>
 <span class="split"></span>
-<button class="plain glyph" aria-label="Réduire" title="Réduire" id="minimize"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<button class="plain glyph close" aria-label="Fermer" title="Fermer" id="quit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+<button class="plain glyph" aria-label="Masquer le panneau" title="Masquer le panneau · Alt + F4 pour quitter" id="minimize"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button class="plain glyph close" aria-label="Masquer le panneau" title="Masquer le panneau · Alt + F4 pour quitter" id="quit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
 </div></div>
 <div class="scroll"><div class="contents">
+<div id="warning" role="status" hidden></div>
 <section class="extras" id="prefs" hidden aria-labelledby="prefHead">
 <h2 id="prefHead">Apparence</h2>
 <div id="schemes" class="seg" role="group" aria-label="Thème">
@@ -16,7 +17,17 @@
 <input id="slider" type="range" min="0" step="1" value="0">
 <div class="row fine"><span>Opaque</span><span>Q − / D +</span><span>Plus transparent</span></div>
 <div id="unsaved" class="fine" role="status"></div>
-<div class="extraFoot"><button id="reset" class="plain">Réinitialiser</button><button id="center" class="plain" title="Recentrer le panneau · C">Recentrer <kbd>C</kbd></button><button class="primary finish">Terminé</button></div>
+<div class="extraFoot"><button id="reset" class="plain">Réinitialiser</button><button id="center" class="plain" title="Recentrer le panneau · C">Recentrer <kbd>C</kbd></button><button id="options" class="plain" aria-controls="startup">Préférences <kbd>F3</kbd></button><button class="primary finish">Terminé</button>
+</div>
+</section>
+<section class="extras" id="startup" hidden aria-labelledby="startupHead">
+<h2 id="startupHead">Préférences</h2>
+<label><input type="checkbox" id="login" aria-describedby="loginInfo">Démarrer avec Windows</label>
+<p id="loginInfo">Ouvrir Téléporte-moi ! à la connexion de votre compte Windows.</p>
+<label><input type="checkbox" id="background" aria-describedby="backgroundInfo">Démarrer en arrière-plan</label>
+<p id="backgroundInfo">Au premier lancement, afficher seulement le renard près de l’horloge. Relancez l’application pour ouvrir le panneau.</p>
+<div id="saved" role="status"></div>
+<div class="extraFoot"><span class="fine">Espace pour changer · Tab pour avancer · Échap pour revenir</span><button class="primary finish">Terminé</button></div>
 </section>
 <section class="extras" id="guide" hidden aria-labelledby="helpHead">
 <h2 id="helpHead">Aide de Téléporte-moi !</h2>

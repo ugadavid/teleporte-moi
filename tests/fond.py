@@ -14,7 +14,7 @@ user = c.WinDLL("user32")
 user.SetProcessDpiAwarenessContext(c.c_void_p(-4))
 user.GetAncestor.restype = user.WindowFromPoint.restype = user.GetForegroundWindow.restype = w.HWND
 dwm = c.WinDLL("dwmapi")
-base = Path(__file__).resolve().parents[1] / "artifacts" / ("TM-006" if "--livraison" in sys.argv else "TM-005")
+base = Path(__file__).resolve().parents[1] / "artifacts" / ("TM-007" if "--livraison" in sys.argv else "TM-005")
 commands = queue.Queue()
 window = tk.Tk()
 window.title("TM005 · Témoin synthétique")

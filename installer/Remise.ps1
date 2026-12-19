@@ -7,6 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $buildDir = (Resolve-Path -LiteralPath $Build).Path
+$project = ([xml](Get-Content "$PSScriptRoot/../src/TeleporteMoi/TeleporteMoi.csproj" -Raw)).Project.PropertyGroup
 $setup = 'TeleporteMoi Setup.exe'
 $readme = 'README_TRANSFERT.md'
 $manifest = 'manifest.json'
@@ -15,7 +16,9 @@ $files = $setup,$manifest,$readme
 function Test-Package([string]$Folder) {
     $data = Get-Content -Raw -LiteralPath (Join-Path $Folder $manifest) | ConvertFrom-Json
     $binary = Get-Item -LiteralPath (Join-Path $Folder $setup)
-    if ($data.version -ne 'alpha-0.1.6' -or $data.architecture -ne 'win-x64' -or
+    if ($data.version -cne "$($project.VersionSuffix)-$($project.VersionPrefix)" -or
+        $data.windowsVersion -ne $project.VersionPrefix -or $data.architecture -ne 'win-x64' -or
+        $binary.VersionInfo.ProductVersionRaw.ToString() -ne $data.windowsVersion -or
         $data.product -ne 'Téléporte-moi !' -or $data.edition -ne 'Personnelle' -or
         $data.sourceRevision -notmatch '^[a-f0-9]{40}$' -or $data.setup.filename -ne $setup -or
         $binary.VersionInfo.ProductVersion.TrimEnd() -cne $data.version -or $data.setup.bytes -ne $binary.Length -or

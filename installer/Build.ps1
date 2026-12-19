@@ -24,28 +24,28 @@ try {
     $meta = ([xml](Get-Content "$project/TeleporteMoi.csproj" -Raw)).Project.PropertyGroup
     $numeric = $meta.VersionPrefix
     $version = "$($meta.VersionSuffix)-$numeric"
-    $manifest = ([xml](Get-Content "$project/app.manifest" -Raw)).assembly
-    if ($manifest.assemblyIdentity.version -ne "$numeric.0" -or
-        $manifest.description -ne "$($meta.Product) $version") { throw 'Manifeste incohérent' }
+    if ($numeric -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Quatre nombres attendus' }
 
-    $work = Join-Path $root "artifacts/TM-006/$version-$($revision.Substring(0,7))"
+    $work = Join-Path $root "artifacts/TM-007/$version-$($revision.Substring(0,7))"
     New-Item -ItemType Directory -Path $work | Out-Null
-    $icon = Join-Path $work 'Avion.ico'
-    & "$PSScriptRoot/Avion.ps1" -Path $icon
     $publish = Join-Path $work 'publication'
-    dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path "$work/sdk" -o $publish -p:PublishTrimmed=false -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -p:PublishDocumentationFiles=false -p:UseSharedCompilation=false "-p:ApplicationIcon=$icon" --source https://api.nuget.org/v3/index.json
+    dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path "$work/sdk" -o $publish -p:PublishTrimmed=false -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -p:PublishDocumentationFiles=false -p:UseSharedCompilation=false --source https://api.nuget.org/v3/index.json
     if ($LASTEXITCODE) { throw 'Publication .NET impossible' }
 
+    $manifest = ([xml](Get-Content "$work/sdk/obj/TeleporteMoi/TeleporteMoi.manifest" -Raw)).assembly
+    if ($manifest.assemblyIdentity.version -ne $numeric -or
+        $manifest.description -ne "$($meta.Product) $version") { throw 'Manifeste incohérent' }
     $exe = Get-Item "$publish/TeleporteMoi.exe"
     if ($exe.VersionInfo.ProductVersion -ne "$version+$revision" -or
-        $exe.VersionInfo.FileVersion -ne "$numeric.0") { throw 'Version exécutable incohérente' }
+        $exe.VersionInfo.FileVersion -ne $numeric -or
+        $exe.VersionInfo.ProductVersionRaw.ToString() -ne $numeric) { throw 'Version exécutable incohérente' }
     Test-X64Binary $exe.FullName
     $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$publish/TeleporteMoi.dll"))
     $date = ($assembly.GetCustomAttributesData() | Where-Object {
         $_.AttributeType.Name -eq 'AssemblyMetadataAttribute' -and $_.ConstructorArguments[0].Value -eq 'Date'
     }).ConstructorArguments[1].Value
     if ($date -notmatch '^\d{4}-\d\d-\d\d$') { throw 'Date de construction absente' }
-    foreach ($asset in 'Bureau.css','Bureau.js','Palette.html','Palette.css','Palette.js') {
+    foreach ($asset in 'Bureau.css','Bureau.js','Palette.html','Palette.css','Palette.js','Renard.png') {
         if ("TeleporteMoi.$asset" -notin $assembly.GetManifestResourceNames()) { throw "Ressource absente $asset" }
     }
     foreach ($dll in 'coreclr','hostfxr','hostpolicy','PresentationFramework','Microsoft.Web.WebView2.Core','Microsoft.Web.WebView2.Wpf','Microsoft.Windows.SDK.NET','WinRT.Runtime','WebView2Loader') {
@@ -74,20 +74,22 @@ try {
     }
     if ($unexpected) { throw "Fichiers inattendus dans la publication $unexpected" }
 
-    & $Iscc --quiet "--output-dir=$work" "--define=Publish=$publish" "--define=Avion=$icon" "--define=Version=$version" "--define=Numeric=$numeric" "$PSScriptRoot/TeleporteMoi.iss"
+    & $Iscc --quiet "--output-dir=$work" "--define=Publish=$publish" "--define=Version=$version" "--define=Numeric=$numeric" "$PSScriptRoot/TeleporteMoi.iss"
     if ($LASTEXITCODE) { throw 'Échec Inno Setup' }
     $setup = Get-Item "$work/TeleporteMoi Setup.exe"
     Test-X64Binary $setup.FullName
     # Inno Setup complète les chaînes de VERSIONINFO avec des espaces.
     if ((Read-Revision) -ne $revision -or $setup.VersionInfo.ProductVersion.TrimEnd() -cne $version -or
         $setup.VersionInfo.FileVersion.TrimEnd() -cne $version -or
-        $setup.VersionInfo.ProductVersionRaw.ToString() -ne "$numeric.0") {
+        $setup.VersionInfo.FileVersionRaw.ToString() -ne $numeric -or
+        $setup.VersionInfo.ProductVersionRaw.ToString() -ne $numeric) {
         throw 'Révision ou version du Setup incohérente'
     }
     $details = [ordered]@{
         product = $meta.Product
         edition = $meta.Edition
         version = $version
+        windowsVersion = $numeric
         architecture = 'win-x64'
         sourceRevision = $revision
         buildDateUtc = $date

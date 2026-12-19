@@ -108,3 +108,10 @@ html,body{background:transparent;margin:0;overflow:hidden}
  #tm-deux .extraFoot{margin-top:7px}
  #tm-deux #guide .extraFoot .fine{display:none}
 }
+#tm-deux .brand .mark{background:none;box-shadow:none;border-radius:0}
+#tm-deux .mark img{display:block;pointer-events:none}
+#tm-deux #startup label{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin-top:14px}
+#tm-deux #startup input{margin:0;width:18px;height:18px;accent-color:light-dark(#146cc6,#89caff);cursor:pointer}
+#tm-deux #startup p{font-size:13px;color:var(--sub);margin:4px 0 0 28px}
+#tm-deux #saved{color:var(--blue);font-size:13px;margin:10px 0 0 28px;min-height:18px}
+#tm-deux #warning{margin:0 18px 12px;padding:8px 12px;border-radius:8px;background:var(--tint);color:var(--ink);font-size:13px}

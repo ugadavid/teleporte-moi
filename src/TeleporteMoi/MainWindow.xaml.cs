@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -28,12 +29,23 @@ public partial class MainWindow : Window
     private Wake? wake;
     private readonly SemaphoreSlim operations = new(1,1);
 
-    public MainWindow() : this(Environment.GetCommandLineArgs()[1..], null) { }
+    private readonly StartupSettings startup;
+    private readonly string profile;
+    private NotificationIcon? tray;
+    internal NotificationIcon? Tray => tray;
+    internal bool HasTray => tray?.Available == true;
+    private WindowKey? firstOrigin;
+    private string firstPage = "panel";
+    private readonly List<string> firstKeys = [];
 
-    internal MainWindow(string[] args, IDesktop? provider, string? preferencePath = null)
+    internal MainWindow(string[] args, IDesktop? provider, string? preferencePath = null,
+        StartupSettings? settings = null)
     {
+        startup = settings ?? new(false);
+        profile = startup.Installed ? "" : preferencePath != null ? "Banc" :
+            args.Contains("--simulation") ? "Simulation" : "Developpement";
         preferences = preferencePath ?? Path.Combine(Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData),"TeleporteMoi","apparence.json");
+            Environment.SpecialFolder.LocalApplicationData),"TeleporteMoi",profile,"apparence.json");
         appearance = Appearance.Load(preferences);
         var options = args.ToList();
         if (!options.Remove("--simulation"))
@@ -43,6 +55,8 @@ public partial class MainWindow : Window
         }
         shortcutArgs = options.ToArray();
         InitializeComponent();
+        PreviewKeyDown += StoreFirstKey;
+        PanelView.Focusable = false;
         PanelView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
         Deactivated += async (_,_) =>
         {
@@ -75,6 +89,8 @@ public partial class MainWindow : Window
     private void Suspend()
     {
         ++context;
+        firstKeys.Clear();
+        firstOrigin = null;
         if (ready && session is not null) Post(new { type = "suspend", context, session.Loading });
     }
 
@@ -93,7 +109,7 @@ public partial class MainWindow : Window
             PanelView.CreationProperties = new CoreWebView2CreationProperties
             {
                 UserDataFolder = Path.Combine(Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData), "TeleporteMoi", "AtelierV2"),
+                    Environment.SpecialFolder.LocalApplicationData), "TeleporteMoi", profile, "AtelierV2"),
                 IsInPrivateModeEnabled = true
             };
             await PanelView.EnsureCoreWebView2Async();
@@ -124,14 +140,11 @@ public partial class MainWindow : Window
                     Fail($"Impossible de charger la palette ({args.WebErrorStatus}).");
                     return;
                 }
-                toolsOpen = false;
-                if (!ready)
-                {
-                    ready = true;
-                    Dispatcher.InvokeAsync(EnableHotKey);
-                }
-                else SendShortcut();
-                if (desktop is not null) RefreshDesktop(true, null);
+                ready = true;
+                PanelView.Focusable = true;
+                PreviewKeyDown -= StoreFirstKey;
+                SendShortcut();
+                if (IsVisible) Present();
                 RestoreFocus(this, EventArgs.Empty);
             };
             web.Navigate(page.AbsoluteUri);
@@ -148,55 +161,92 @@ public partial class MainWindow : Window
         }
     }
 
-    private void EnableHotKey()
+    private void EnableResident(HwndSource source)
     {
-        if (closed) return;
-        hotKey = new GlobalHotKey((HwndSource)PresentationSource.FromVisual(this), TogglePanel);
-        var warning = hotKey.Register(shortcutArgs);
-        shortcutAvailable = warning is null;
-        SendShortcut();
-        if (warning is not null)
+        hotKey = new GlobalHotKey(source, TogglePanel);
+        shortcutAvailable = hotKey.Register(shortcutArgs) is null;
+        tray = new NotificationIcon(source,shortcutAvailable ? hotKey.Label! : "Rappel indisponible", page =>
         {
-            MessageBox.Show(this, warning +
-                "\n\nLe panneau reste accessible dans la barre des tâches. Pour changer de raccourci, " +
-                "relancez-le avec --raccourci Alt+Q ou une autre lettre disponible.",
-                "Téléporte-moi ! · Raccourci indisponible", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+            if (page == "exit") Dispatcher.InvokeAsync(Close);
+            else if (page == "tray")
+            {
+                SendShortcut();
+                if (!HasTray && !IsVisible) Reveal();
+            }
+            else Reveal(null,page);
+        });
     }
 
     private void SendShortcut() =>
-        Post(new { type = "shortcut", label = hotKey?.Label, available = shortcutAvailable });
+        Post(new { type = "shortcut", label = hotKey?.Label, available = shortcutAvailable, tray = HasTray });
 
     private void TogglePanel()
     {
-        if (IsActive && WindowState != WindowState.Minimized)
+        if (IsVisible && IsActive && WindowState != WindowState.Minimized) HidePanel();
+        else Reveal(desktop?.CaptureForeground()); // avant Show, Activate et toute attente
+    }
+
+    internal void HidePanel()
+    {
+        Suspend();
+        wake = null;
+        firstPage = "panel";
+        pending?.Cancel();
+        if (!HasTray)
         {
             WindowState = WindowState.Minimized;
             return;
         }
+        Hide();
+        WindowState = WindowState.Normal;
+    }
 
-        // Impérativement avant la restauration, l'activation et tout await.
-        if (desktop is not null)
-        {
-            var origin = desktop.CaptureForeground();
-            toolsOpen = false;
-            RefreshDesktop(true, origin);
-        }
-        else if (toolsOpen)
-        {
-            toolsOpen = false;
-            Post(new { type = "recall" });
-        }
+    internal void Reveal(WindowKey? origin = null, string page = "panel")
+    {
+        if (closed) return;
+        Suspend();
+        firstOrigin = origin;
+        firstPage = page;
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (!IsVisible) Show();
         if (!IsActive && !Activate())
+            Title = initialTitle + " · Activation refusée par Windows, cliquez sur le panneau";
+        if (ready) Present();
+    }
+
+    private void Present()
+    {
+        toolsOpen = firstPage != "panel";
+        if (desktop is not null) RefreshDesktop(true,firstOrigin);
+        Post(new { type = "view", page = firstPage, keys = firstKeys.ToArray() });
+        firstOrigin = null;
+        firstPage = "panel";
+        firstKeys.Clear();
+    }
+
+    // Entre WM_HOTKEY et la première navigation, ne retenir que les commandes
+    // du panneau actif. Le changement de contexte vide cette liste bornée.
+    private void StoreFirstKey(object sender, KeyEventArgs e)
+    {
+        if (!IsActive || !IsVisible || ready || e.IsRepeat || firstKeys.Count >= 12 ||
+            (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0) return;
+        string? command = e.Key switch
         {
-            Title = initialTitle + " · Activation refusée par Windows, utilisez la barre des tâches";
-        }
+            >= Key.D1 and <= Key.D9 => "Digit" + (e.Key-Key.D0),
+            >= Key.NumPad1 and <= Key.NumPad9 => "Digit" + (e.Key-Key.NumPad0),
+            Key.Space => " ",
+            Key.F1 or Key.F2 or Key.F3 or Key.F5 or Key.Escape or Key.A or Key.B or Key.W or Key.T or
+                Key.Q or Key.S or Key.D or Key.F or Key.G or Key.C or Key.Z => e.Key.ToString(),
+            _ => null
+        };
+        if (command == null) return;
+        firstKeys.Add(command);
+        e.Handled = true;
     }
 
     private void Post(object message)
     {
-        if (!closed && PanelView.CoreWebView2.Source == DesktopPage.Address)
+        if (ready && !closed && PanelView.CoreWebView2.Source == DesktopPage.Address)
             PanelView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, JsonSerializerOptions.Web));
     }
 
@@ -286,10 +336,19 @@ public partial class MainWindow : Window
                 centerAfterTools = true;
                 FitPanel(true);
                 return;
-            case "hide" when fields == 1: WindowState = WindowState.Minimized; return;
-            case "close" when fields == 1: Dispatcher.InvokeAsync(Close); return;
+            case "hide" when fields == 1: HidePanel(); return;
+            case "startup" when fields == 1 && toolsOpen && IsVisible:
+                Post(new { type = "startup", data = startup.Update() });
+                return;
+            case "startup" when fields == 3 && toolsOpen && IsVisible && IsActive &&
+                    body.TryGetProperty("choice",out var choice) && choice.ValueKind == JsonValueKind.String &&
+                    choice.GetString() is "login" or "background" &&
+                    body.TryGetProperty("enabled",out var enabled) &&
+                    enabled.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                Post(new { type = "startup", data = startup.Update(choice.GetString(),enabled.GetBoolean()) });
+                return;
         }
-        if (session is null || session.Loading || toolsOpen || !Number("revision",out var revision) ||
+        if (!IsVisible || session is null || session.Loading || toolsOpen || !Number("revision",out var revision) ||
             revision != session.Revision || !Number("context",out int epoch) || epoch != context) return;
         if (type.GetString() == "refresh" && fields == 3) RefreshDesktop(false,null);
         if (!Number("id",out int id)) return;
@@ -373,6 +432,7 @@ public partial class MainWindow : Window
         closed = true;
         pending?.Cancel();
         hotKey?.Dispose();
+        tray?.Dispose();
     }
 
     private void ClosePanel(object? sender, EventArgs e)

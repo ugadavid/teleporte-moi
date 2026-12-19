@@ -28,7 +28,10 @@ for amount in (0,17,34):
     # Un trou dans la surface de composition donnerait un écart de 255.
     interior = diff.crop((34,34,654,609))
     assert max(v for _,v in interior.getextrema()) <= 255*amount/100+2, interior.getextrema()
-    for box in [(47,84,397,136),(48,430,151,499),(55,198,219,293),(45,42,70,62)]:
+    # Le contour du renard est transparent. Vérifier la partie pleine, à une unité près.
+    fox = diff.crop((41,36,73,68)).convert("L")
+    assert sum(fox.histogram()[:2]) >= 512
+    for box in [(47,84,397,136),(48,430,151,499),(55,198,219,293)]:
         assert diff.crop(box).getbbox() is None, box
 
 for n in (34,35,40):

@@ -67,7 +67,8 @@ function controls() {
 }
 async function check(p, id) {
   assert.deepEqual(await p.evaluate('('+controls+')()'), [],id);
-  assert(await p.evaluate('document.documentElement.scrollWidth <= innerWidth && !document.querySelector("i[data-lucide],img")'));
+  assert(await p.evaluate('document.documentElement.scrollWidth <= innerWidth && !document.querySelector("i[data-lucide]")'));
+  assert(await p.evaluate('document.images.length===1 && document.querySelector(".mark img").naturalWidth===96'));
   assert(await p.evaluate('document.querySelector(".version").offsetWidth>0'));
 }
 async function capture(p, id, width, reduced = false) {
@@ -224,7 +225,7 @@ for (const n of [1,2,3,10]) {
     await until(p,name+'==="Éphémérides"');
     await keys(p,'aq7');
     await until(p,name+'==='+JSON.stringify(literal));
-    assert(await p.evaluate('!document.querySelector("img")'));
+    assert(await p.evaluate('document.images.length===1 && document.images[0].matches(".mark img")'));
     await pointer(p,'f5',true);
     await keys(p,'a');
     await until(p,'!!document.querySelector(".list")');

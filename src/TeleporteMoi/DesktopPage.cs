@@ -39,7 +39,11 @@ internal static class DesktopPage
             + Resource("Bureau.js") + "\n})();\n</script></div></body></html>";
         var top = html.IndexOf("<div class=\"row top\">",StringComparison.Ordinal);
         var body = html.IndexOf("<div class=\"body\">",StringComparison.Ordinal);
-        var header = Resource("Palette.html").Replace("{{mode}}",simulation ? "Simulation · V3" : "Bureau réel");
+        using var fox = typeof(DesktopPage).Assembly.GetManifestResourceStream("TeleporteMoi.Renard.png")!;
+        var image = new byte[fox.Length];
+        fox.ReadExactly(image);
+        var header = Resource("Palette.html").Replace("{{mode}}",simulation ? "Simulation · V3" : "Bureau réel")
+            .Replace("{{fox}}",Convert.ToBase64String(image));
         html = html[..top] + header + html[body..];
         return html.Replace("class=\"viz-dotted-background\"","")
             .Replace("Maquette V2","Simulation")
@@ -64,7 +68,7 @@ internal static class DesktopPage
             return new MemoryStream(Encoding.UTF8.GetBytes(page), false);
         }
         const string headers = "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n" +
-            "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; " +
+            "Content-Security-Policy: default-src 'none'; img-src data:; script-src 'unsafe-inline'; " +
             "style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n" +
             "Permissions-Policy: fullscreen=()";
         web.Settings.AreHostObjectsAllowed = false;

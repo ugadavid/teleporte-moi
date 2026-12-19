@@ -29,7 +29,7 @@ assert.equal(block, original.toString());
 assert.deepEqual(await readFile(join(build, html)), witness);
 console.log('OK · Empreintes, fragment et copie de sortie');
 
-const out = join(root, installed ? 'artifacts/TM-006/simulation' : 'artifacts/TM-005/simulation');
+const out = join(root, installed ? 'artifacts/TM-007/simulation' : 'artifacts/TM-005/simulation');
 await mkdir(out, { recursive: true });
 const dir = await mkdtemp(join(out, 'profils-'));
 const edgeProfile = join(dir, 'Edge');

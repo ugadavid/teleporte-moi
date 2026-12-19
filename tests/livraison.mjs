@@ -1,5 +1,5 @@
 // Deux processus --simulation successifs sur le même témoin, jamais sur le bureau réel.
-// Préparer au préalable un réglage de recette Système à 0 % et fermer l'application.
+// Exécuter --avant puis --apres sur un profil de recette Système à 0 %.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp, mkdir, writeFile, readFile} from 'node:fs/promises';
@@ -12,10 +12,14 @@ import {connect} from './cdp.mjs';
 import {keys,pointer} from './actions.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const dir=join(root,'artifacts/TM-006');
+const dir=join(root,'artifacts/TM-007');
 await mkdir(dir,{recursive:true});
-const prefs=JSON.parse(await readFile(join(process.env.LOCALAPPDATA,'TeleporteMoi/apparence.json'),'utf8'));
-assert.deepEqual(prefs,{theme:'auto',amount:0});
+const before=process.argv.includes('--avant');
+assert(before!==process.argv.includes('--apres'));
+const settings=join(process.env.LOCALAPPDATA,'TeleporteMoi',before?'':'Simulation','apparence.json');
+try {
+  assert.deepEqual(JSON.parse(await readFile(settings,'utf8')),{theme:'auto',amount:0});
+} catch(e) { if(e.code!=='ENOENT')throw e }
 const bg=spawn('python',['-X','utf8',join(root,'tests/fond.py'),'--livraison'],{stdio:['pipe','pipe','inherit']});
 const lines=createInterface({input:bg.stdout})[Symbol.asyncIterator]();
 const ack=async()=>{
@@ -24,7 +28,7 @@ const ack=async()=>{
   console.log(line);
 };
 async function capture(version,exe){
-  const before=version==='tm005';
+
   const user=await mkdtemp(join(dir,'profil-'));
   const child=spawn(exe,['--simulation','--raccourci','Alt+Q'],{cwd:tmpdir(),stdio:'ignore',env:{
     ...process.env, WEBVIEW2_USER_DATA_FOLDER:user, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0'
@@ -45,7 +49,7 @@ async function capture(version,exe){
     };
     for(let i=0;i<60&&!await get('document.querySelector("#tm-deux").hasAttribute("data-ready")');i++)await pause(50);
     assert(await get('document.querySelector(".version").textContent.includes("Simulation")'));
-    assert.equal(await get('document.querySelector("#minimize").getAttribute("aria-label")'),'Réduire');
+    assert.equal(await get('document.querySelector("#minimize").getAttribute("aria-label")'),before?'Réduire':'Masquer le panneau');
     await pointer(p,null);
     for(const [mode,theme] of [['light','clair'],['dark','sombre']]){
       await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode}]});
@@ -55,25 +59,31 @@ async function capture(version,exe){
       await press('-',109,'NumpadSubtract');
       assert.equal(await get('document.querySelector(".palette").innerText'),body);
       await photo('panneau-'+theme);
+      if(!before) {
+        await press('F3',114);
+        await photo('f3-'+theme);
+        await keys(p,'!');
+        await get('document.activeElement.blur()');
+      }
       await f1();
       await keys(p,'1');
       assert.equal(await get('document.querySelector("#lecture p").textContent')===
-        'Pilotez vos fenêtres d’une seule main, sans quitter le clavier.',!before);
+        'Pilotez vos fenêtres d’une seule main, sans quitter le clavier.',true);
       await photo('presentation-'+theme);
       await keys(p,'2');
       assert((await article()).includes('Alt + Q'));
-      assert.equal(await get('[...document.querySelectorAll("#lecture kbd")].some(b=>b.textContent==="−")'),before);
+      assert.equal(await get('[...document.querySelectorAll("#lecture kbd")].some(b=>b.textContent==="−")'),false);
       if(!before){
         const text=await article();
-        assert(text.includes('Le bouton − du bandeau réduit le panneau dans la barre des tâches.'));
-        assert(text.includes('Alt + Q réduit le panneau actif'));
+        assert(text.includes('Les boutons − et × masquent le panneau.'));
+        assert(text.includes('Alt + Q masque le panneau actif'));
       }
       await keys(p,'ssssssssssssssssssss');
       assert(await get('document.querySelector("#lecture").scrollTop>0'));
       await photo('raccourcis-'+theme);
       await keys(p,'3');
       const text=await article();
-      assert(text.includes('Simulation locale') && text.includes(before?'0.5.0-atelier':'alpha-0.1.6'));
+      assert(text.includes('Simulation locale') && text.includes(before?'alpha-0.1.6':'alpha-0.1.6.1'));
       if (!before) assert(text.includes('Personnelle'));
       if(theme==='sombre')await photo('version');
       await keys(p,'4');
@@ -92,8 +102,11 @@ async function capture(version,exe){
     await p.send('Emulation.clearDeviceMetricsOverride');
     await keys(p,'!');
     await get('document.querySelector("#quit").click()');
-    for(let i=0;i<60&&child.exitCode===null;i++)await pause(50);
-    assert.equal(child.exitCode,0);
+    await pause(500);
+    if(before) {
+      for(let i=0;i<60&&child.exitCode===null;i++)await pause(50);
+      assert.equal(child.exitCode,0);
+    } else assert.equal(child.exitCode,null);
   } finally {
     p?.close();
     if(child.exitCode===null)child.kill();
@@ -101,6 +114,5 @@ async function capture(version,exe){
 }
 try {
   await ack();
-  await capture('tm005',join(dir,'ref/TeleporteMoi.exe'));
-  await capture('alpha',join(process.env.LOCALAPPDATA,'Programs/TeleporteMoi/TeleporteMoi.exe'));
+  await capture(before?'tm006':'alpha',join(process.env.LOCALAPPDATA,'Programs/TeleporteMoi/TeleporteMoi.exe'));
 } finally { bg.stdin.end('fin\n'); }

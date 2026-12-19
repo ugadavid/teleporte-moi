@@ -2,19 +2,20 @@
 from pathlib import Path
 from PIL import Image, ImageChops
 
-base = Path(__file__).resolve().parents[1] / 'artifacts' / 'TM-006'
+base = Path(__file__).resolve().parents[1] / 'artifacts' / 'TM-007'
 for view in ['panneau-clair', 'panneau-sombre', 'presentation-clair', 'presentation-sombre',
              'raccourcis-clair', 'raccourcis-sombre', 'version', 'etroit']:
-    left, right = [Image.open(base / f'{v}-{view}.png').convert('RGB') for v in ('tm005', 'alpha')]
+    left, right = [Image.open(base / f'{v}-{view}.png').convert('RGB') for v in ('tm006', 'alpha')]
     assert left.size == right.size, view
     diff = ImageChops.difference(left, right)
     r, g, b = diff.split()
     count = left.width * left.height - ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()[0]
     print(view, left.size, count, diff.getbbox())
+    # Seul le renard change dans le panneau. Les pages de l'aide changent aussi de texte.
+    assert count > 0
     if view.startswith('panneau'):
-        assert count == 0
+        x,y,a,b = diff.getbbox()
+        assert a-x <= 32 and b-y <= 32 and a <= 80 and b <= 80
     else:
-        assert count > 0
-        # Le bandeau, les onglets et le pied doivent rester identiques.
-        assert diff.crop((0, 0, left.width, 145 if view=='etroit' else 170)).getbbox() is None
-        assert diff.crop((0, left.height-64, left.width, left.height)).getbbox() is None
+        assert diff.crop((90,0,left.width,140 if view=='etroit' else 170)).getbbox() is None
+        assert diff.crop((0,left.height-64,left.width,left.height)).getbbox() is None

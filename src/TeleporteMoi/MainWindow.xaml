@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="Téléporte-moi !" WindowStartupLocation="CenterScreen"
+        Title="Téléporte-moi !" WindowStartupLocation="CenterScreen" Icon="/TeleporteMoi;component/TeleporteMoi.ico"
         Width="656" Height="660" WindowStyle="None" ResizeMode="CanMinimize"
         AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True"
         Loaded="OpenPanel" Activated="RestoreFocus" Closed="ClosePanel">

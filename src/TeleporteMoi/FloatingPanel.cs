@@ -18,7 +18,9 @@ public partial class MainWindow
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        ((HwndSource)PresentationSource.FromVisual(this)).AddHook(PanelMessage);
+        var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        source.AddHook(PanelMessage);
+        EnableResident(source);
         DpiChanged += (_,_) => Dispatcher.InvokeAsync(() => FitPanel());
         PreviewMouseLeftButtonDown += StartDrag;
         FitPanel(true);
@@ -26,7 +28,12 @@ public partial class MainWindow
 
     private nint PanelMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
-        const int systemCommand = 0x112, maximize = 0xf030, displayChanged = 0x7e, settingsChanged = 0x1a;
+        const int systemCommand = 0x112, maximize = 0xf030, minimize = 0xf020, displayChanged = 0x7e, settingsChanged = 0x1a;
+        if (message == systemCommand && (wParam & 0xfff0) == minimize && HasTray)
+        {
+            handled = true;
+            HidePanel();
+        }
         if (message == systemCommand && (wParam & 0xfff0) == maximize)
             handled = true;
         if (message is displayChanged or settingsChanged) Dispatcher.InvokeAsync(() => FitPanel());
@@ -75,6 +82,8 @@ public partial class MainWindow
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized && HasTray)
+            Dispatcher.InvokeAsync(() => { if (!closed && WindowState == WindowState.Minimized) HidePanel(); });
         if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
         if (WindowState == WindowState.Normal) Dispatcher.InvokeAsync(() => FitPanel());
     }

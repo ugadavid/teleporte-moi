@@ -7,9 +7,9 @@ AppName={#Product}
 AppPublisher=ugadavid
 AppVersion={#Version}
 AppVerName={#Product} {#Version}
-VersionInfoVersion={#Numeric}.0
+VersionInfoVersion={#Numeric}
 VersionInfoTextVersion={#Version}
-VersionInfoProductVersion={#Numeric}.0
+VersionInfoProductVersion={#Numeric}
 VersionInfoProductTextVersion={#Version}
 VersionInfoDescription={#Product} · Installation personnelle
 VersionInfoProductName={#Product}
@@ -23,7 +23,12 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 UninstallDisplayName={#Product}
 UninstallDisplayIcon={app}\{#Binary}
-SetupIconFile={#Avion}
+SetupIconFile=Renard\Windows\TeleporteMoi.ico
+DisableWelcomePage=no
+DisableFinishedPage=no
+WizardImageFile=Renard\Assistant\Portail-*.png
+WizardSmallImageFile=Renard\Assistant\Renard-*.png
+AppMutex=Local\ugadavid.TeleporteMoi.InUse
 OutputBaseFilename=TeleporteMoi Setup
 WizardStyle=modern
 Compression=lzma2
@@ -33,6 +38,14 @@ RestartApplications=no
 
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[Messages]
+SetupWindowTitle=Installation de %1
+WelcomeLabel1=Bienvenue dans%nTéléporte-moi !
+WelcomeLabel2=Pilotez vos fenêtres d’une seule main, sans quitter le clavier.%n%nCet assistant va installer Téléporte-moi ! pour votre compte Windows.%n%nCliquez sur « Suivant » pour continuer.
+InstallingLabel=Veuillez patienter quelques instants.
+SetupAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nPrès de l’horloge, ouvrez le menu du renard et choisissez « Quitter ». Si nécessaire, utilisez le chevron des icônes masquées. Vous pouvez aussi ouvrir le panneau et appuyer sur Alt + F4.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la mise à jour.
+UninstallAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nChoisissez « Quitter » dans le menu du renard près de l’horloge ou appuyez sur Alt + F4 dans le panneau. La croix masque le panneau.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la désinstallation.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -45,6 +58,35 @@ Name: "{userprograms}\{#Product}"; Filename: "{app}\{#Binary}"; WorkingDir: "{ap
 Name: "{userdesktop}\{#Product}"; Filename: "{app}\{#Binary}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Code]
+procedure InitializeWizard();
+begin
+  WizardForm.WelcomeLabel1.Font.Size := 17;
+  WizardForm.WelcomeLabel1.Font.Color := $372210;
+  WizardForm.WelcomeLabel1.Height := ScaleY(74);
+  WizardForm.WelcomeLabel2.Top := WizardForm.WelcomeLabel1.Top + ScaleY(90);
+  WizardForm.WelcomeLabel2.Height := WizardForm.WelcomePage.Height - WizardForm.WelcomeLabel2.Top;
+  WizardForm.WelcomeLabel2.Font.Size := 11;
+  WizardForm.WelcomeLabel2.Font.Color := $68452A;
+  WizardForm.PageNameLabel.Font.Color := $372210;
+  WizardForm.FinishedHeadingLabel.Font.Color := $372210;
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+var
+  Command: String;
+  Key: String;
+begin
+  if Step <> usPostUninstall then exit;
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Run';
+  if RegQueryStringValue(HKCU, Key, 'TeleporteMoi', Command) and
+    (CompareText(Command, '"' + ExpandConstant('{app}\{#Binary}') + '" --connexion') = 0) then
+    RegDeleteValue(HKCU, Key, 'TeleporteMoi');
+  Key := 'Software\ugadavid\TeleporteMoi';
+  RegDeleteValue(HKCU, Key, 'Background');
+  RegDeleteValue(HKCU, Key, 'Requested');
+  RegDeleteKeyIfEmpty(HKCU, Key);
+end;
+
 function Evergreen(Root: Integer): Boolean;
 var
   Version: String;

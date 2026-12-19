@@ -86,6 +86,23 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args is ["--renard"])
+        {
+            var app = new Application();
+            var panel = new MainWindow(["--simulation"],null);
+            var source = System.Windows.Interop.HwndSource.FromHwnd(
+                new System.Windows.Interop.WindowInteropHelper(panel).EnsureHandle());
+            if (!panel.HasTray || panel.IsVisible) throw new Exception("Démarrage invisible");
+            panel.Tray!.Remove();
+            if (panel.HasTray) throw new Exception("Suppression");
+            panel.Tray.Restore();
+            if (!panel.HasTray || panel.IsVisible) throw new Exception("Restauration");
+            if (!StartupSettings.Disabled(new byte[]{3}) || StartupSettings.Disabled(new byte[]{2}))
+                throw new Exception("État Windows");
+            panel.Close();
+            Console.WriteLine("OK · démarrage invisible, icône et état Windows");
+            return;
+        }
         if (args is ["--palette"] or ["--palette","--agrandir"] or ["--palette","--cycle"])
         {
             var app = new Application();
@@ -109,9 +126,9 @@ internal static class Program
                     if (await Task.Run(Console.ReadLine) != "reduire") return;
                     SystemCommands.MinimizeWindow(panel);
                     if (await Task.Run(Console.ReadLine) != "restaurer") return;
-                    if (panel.WindowState != WindowState.Minimized) throw new Exception("Échec de la réduction");
-                    panel.WindowState = WindowState.Normal;
-                    panel.Activate();
+                    if (panel.IsVisible || !panel.HasTray) throw new Exception("Échec du masquage");
+                    panel.Reveal();
+                    Console.WriteLine($"Rappel visible {panel.IsVisible} · actif {panel.IsActive}");
                 };
             }
             app.Run(panel);
