@@ -78,7 +78,10 @@ try {
     if ($LASTEXITCODE) { throw 'Échec Inno Setup' }
     $setup = Get-Item "$work/TeleporteMoi Setup.exe"
     Test-X64Binary $setup.FullName
-    if ((Read-Revision) -ne $revision -or $setup.VersionInfo.ProductVersion -ne $version) {
+    # Inno Setup complète les chaînes de VERSIONINFO avec des espaces.
+    if ((Read-Revision) -ne $revision -or $setup.VersionInfo.ProductVersion.TrimEnd() -cne $version -or
+        $setup.VersionInfo.FileVersion.TrimEnd() -cne $version -or
+        $setup.VersionInfo.ProductVersionRaw.ToString() -ne "$numeric.0") {
         throw 'Révision ou version du Setup incohérente'
     }
     $details = [ordered]@{

@@ -18,7 +18,7 @@ function Test-Package([string]$Folder) {
     if ($data.version -ne 'alpha-0.1.6' -or $data.architecture -ne 'win-x64' -or
         $data.product -ne 'Téléporte-moi !' -or $data.edition -ne 'Personnelle' -or
         $data.sourceRevision -notmatch '^[a-f0-9]{40}$' -or $data.setup.filename -ne $setup -or
-        $binary.VersionInfo.ProductVersion -ne $data.version -or $data.setup.bytes -ne $binary.Length -or
+        $binary.VersionInfo.ProductVersion.TrimEnd() -cne $data.version -or $data.setup.bytes -ne $binary.Length -or
         $data.setup.signature -ne (Get-AuthenticodeSignature -LiteralPath $binary.FullName).Status.ToString() -or
         $data.setup.sha256 -ne $TestedSha256 -or (Get-FileHash -LiteralPath $binary.FullName).Hash -ne $TestedSha256) {
         throw 'Ce paquet ne correspond pas au Setup qualifié'
