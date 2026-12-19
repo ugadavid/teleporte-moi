@@ -1,17 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Product>Téléporte-moi !</Product>
+    <Version>0.5.0-atelier</Version>
+    <WebViewSdk>1.0.4370.26</WebViewSdk>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Bureau.js;Bureau.css" />
+    <EmbeddedResource Include="Bureau.js;Bureau.css;Palette.js;Palette.css;Palette.html" />
+    <AssemblyMetadata Include="Date" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+    <AssemblyMetadata Include="WebViewSdk" Value="$(WebViewSdk)" />
     <InternalsVisibleTo Include="Bureau.Tests" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="$(WebViewSdk)" />
     <Content Include="../../maquettes/v2/teleporte-moi-v2-autonome.html"
              Link="teleporte-moi-v2-autonome.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

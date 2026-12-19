@@ -7,7 +7,14 @@ export async function reset(page) {
   await page.send('Page.reload', { ignoreCache: true });
   for (let i = 0; i < 100; ++i) {
     await pause(30);
-    if (await page.evaluate('!window.beforeReload && !!document.querySelector(".choices")').catch(() => false)) return;
+    const mounted = await page.evaluate('!window.beforeReload && document.readyState==="complete" && '+
+      '!!document.querySelector(".choices") && (!document.querySelector("#look") || document.querySelector("#tm-deux").hasAttribute("data-ready"))').catch(() => false);
+    if (mounted) {
+      // Page.reload remplace le contrôleur de saisie CDP. Attendre la nouvelle surface.
+      if (await page.evaluate('!!document.querySelector("#look")'))
+        await page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
+      return;
+    }
   }
   throw Error('Accueil absent après rechargement');
 }

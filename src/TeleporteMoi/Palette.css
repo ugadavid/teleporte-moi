@@ -1,0 +1,110 @@
+html,body{background:transparent;margin:0;overflow:hidden}
+#tm-deux{width:min(640px,100%);padding:0;margin:0 auto;font-family:"Segoe UI Variable","Segoe UI",Arial,sans-serif;--glass:100%;--surface:color-mix(in srgb,var(--panel) var(--glass),transparent);position:relative}
+#tm-deux [hidden]{display:none!important}
+#tm-deux .palette{background:var(--surface);box-shadow:none;border-color:light-dark(#ffffffa6,#a0c1df50)}
+#tm-deux .top{padding:10px 10px 10px 16px;gap:4px;cursor:grab;user-select:none;touch-action:none}
+#tm-deux .brand{gap:7px;letter-spacing:-.3px}
+#tm-deux .version{display:inline-block;font-size:12px;color:var(--blue);background:var(--tint);padding:4px 7px;border-radius:6px;letter-spacing:0;font-weight:600}
+#tm-deux .tmb{display:flex;align-items:center;gap:3px;margin-left:auto}
+#tm-deux .tmb button{cursor:pointer;min-height:34px}
+#tm-deux .tmb .glyph{min-width:34px;padding:5px;color:var(--ink);border-radius:8px;gap:5px}
+#tm-deux .tmb .glyph[aria-expanded=true]{background:var(--tint);color:var(--blue)}
+#tm-deux .tmb .close:hover{background:#c13042;color:white}
+#tm-deux .tmb .split{height:20px;width:1px;background:var(--edge);margin:0 3px}
+#tm-deux .extras{margin:0 18px 14px;padding:14px 15px;border-radius:12px;background:color-mix(in srgb,var(--face) 88%,transparent);border:1px solid var(--edge)}
+#tm-deux .extras button{cursor:pointer}
+#tm-deux .extras h2{font-size:16px;margin:0;font-weight:650}
+#tm-deux .extras h3{font-size:14px;color:var(--blue);margin:13px 0 6px}
+#tm-deux .extras p{margin:6px 0 9px;line-height:1.55}
+#tm-deux .seg{display:flex;gap:5px;padding:4px;border-radius:10px;background:var(--panel);margin:8px 0 14px}
+#tm-deux .seg button{flex:1;background:none;min-height:36px;border-color:transparent;box-shadow:none;padding:5px;gap:6px;font-size:13px}
+#tm-deux .seg button[aria-pressed=true]{color:var(--blue);background:var(--tint);border-color:var(--blue);font-weight:600}
+#tm-deux button:focus-visible,#tm-deux input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#tm-deux .level{display:flex;justify-content:space-between;font-size:13px;font-weight:600;align-items:center}
+#tm-deux .level output{color:var(--blue);background:var(--tint);padding:3px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+#tm-deux input[type=range]{width:100%;height:25px;accent-color:light-dark(#146cc6,#89caff);padding:0;margin:4px 0;cursor:pointer;background:transparent;box-shadow:none;border:0}
+#tm-deux .fine{font-size:12px;color:var(--sub)}
+#tm-deux .extraFoot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+#tm-deux .primary{background:light-dark(#0863bb,#9bd2ff);color:light-dark(white,#112940);border-color:transparent;padding:6px 16px;min-height:35px;font-weight:600}
+#tm-deux #lecture{max-height:350px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px;line-height:1.45;font-size:14px}
+#tm-deux #lecture dl{margin:0}
+#tm-deux #lecture dl>div{display:grid;align-items:start;grid-template-columns:32% auto;gap:10px;border-top:1px solid var(--line);padding:8px 1px}
+#tm-deux #lecture dd{margin:0}
+#tm-deux #lecture dt{font-weight:600;overflow-wrap:anywhere}
+#tm-deux #lecture small{display:block;color:var(--sub);font-weight:400}
+#tm-deux .status{color:var(--ink);font-weight:500}
+#tm-deux .bar{background:color-mix(in srgb,var(--face) 86%,transparent)}
+#tm-deux .monitor *{pointer-events:none}
+#tm-deux .tmb svg{display:block;flex-shrink:0}
+#tm-deux .tmb .glyph:hover:not(.close){background:var(--tint)}
+#tm-deux .tmb .close{margin-left:1px}
+@container(max-width:622px){
+ #tm-deux .top{padding:10px}
+ #tm-deux .brand{display:grid;grid-template-columns:auto auto;gap:1px 6px;font-size:15px}
+ #tm-deux .mark{grid-row:span 2}
+ #tm-deux .version{grid-column:2;padding:0;background:none;margin:0}
+ #tm-deux .extras{margin:0 10px 10px;padding:11px}
+ #tm-deux .caption,#tm-deux .star kbd{display:none}
+ #tm-deux .seg{display:grid;grid-template-columns:1fr 1fr}
+ #tm-deux #schemes{display:flex}
+}
+@container(max-width:470px){
+ #tm-deux .top{gap:2px}
+ #tm-deux .tmb{gap:1px}
+ #tm-deux .star{font-size:0!important;gap:0!important}
+ #tm-deux .tmb .star svg{display:block}
+ #tm-deux .tmb .split{display:none}
+ #tm-deux .tmb button{min-width:33px;padding:3px}
+ #tm-deux .seg button{gap:3px;font-size:12px}
+ #tm-deux .seg svg{display:none}
+}
+@container(max-width:355px){
+ #tm-deux .tmb{margin:auto;width:100%;justify-content:space-evenly}
+ #tm-deux .brand{display:flex;flex-wrap:wrap}
+ #tm-deux .caption{display:inline}
+}
+
+#tm-deux .palette{display:flex;flex-direction:column;max-height:100dvh}
+#tm-deux .scroll{overflow:auto;scrollbar-width:none;min-height:0;scroll-padding:5px}
+#tm-deux .contents{display:flow-root}
+#tm-deux .top,#tm-deux .bar{flex:none}
+#tm-deux .top{flex-wrap:nowrap}
+#tm-deux .brand{white-space:nowrap;flex-shrink:0}
+#tm-deux .tmb button{white-space:nowrap}
+#tm-deux .tmb button:disabled{cursor:default}
+#tm-deux .extras{margin-top:3px}
+#tm-deux .extras button{white-space:nowrap}
+#tm-deux #lecture dd{overflow-wrap:anywhere;min-width:0}
+#tm-deux #lecture:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+#tm-deux #lecture h3:first-child{margin-top:2px}
+#tm-deux .extraFoot .plain{padding:4px}
+#tm-deux #unsaved:not(:empty){color:var(--warn);margin-top:8px}
+#tm-deux[data-glass] .top .plain:not(:disabled,:hover,[aria-expanded=true]),
+#tm-deux[data-glass] .destline .plain:not(:disabled,:hover),
+#tm-deux[data-glass] .pager .plain:not(:disabled,:hover),
+#tm-deux[data-glass] .pager .dim{color:var(--ink)}
+#tm-deux .tmb .glyph.close:hover{background:#c13042;color:white}
+@container(max-width:639px){
+ #tm-deux .caption{display:none}
+}
+@container(max-width:555px){
+ #tm-deux .star{font-size:0!important;gap:0!important}
+ #tm-deux .tmb .star svg{display:block}
+}
+@container(max-width:395px){
+ #tm-deux .top{flex-wrap:wrap}
+ #tm-deux .extraFoot{gap:4px}
+ #tm-deux .extraFoot button{font-size:12px;padding:4px}
+}
+@container(max-width:355px){
+ #tm-deux .tmb .caption{display:none}
+ #tm-deux .brand{display:grid}
+ #tm-deux .top{justify-content:center;row-gap:6px}
+ #tm-deux .extraFoot{justify-content:center}
+ #tm-deux .top{padding-block:6px;row-gap:2px}
+ #tm-deux .extras{padding:8px}
+ #tm-deux .seg{margin:5px 0 7px;gap:2px}
+ #tm-deux .seg button{min-height:30px}
+ #tm-deux .extraFoot{margin-top:7px}
+ #tm-deux #guide .extraFoot .fine{display:none}
+}

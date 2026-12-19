@@ -14,6 +14,7 @@ const pressed = (element, value) => element.setAttribute('aria-pressed', String(
 const previewScreen = () => destination ?? target()?.screen;
 const choice = k => groups[group].find(row => row[0] === k);
 const currentPage = () => Math.max(0, Math.floor(desk.windows.indexOf(target()) / pageSize));
+root.addEventListener('tools', () => { queue = []; focusKey = null; });
 
 $('.bar').insertBefore(document.createRange().createContextualFragment(
     button('f5','Actualiser <kbd>F5</kbd>', 'plain')), btn('esc'));
@@ -218,7 +219,7 @@ function activate(k, rowId) {
         render();
         if (list) (btn('item1') ?? btn('a')).focus({preventScroll:true});
         else btn('a').focus({preventScroll:true});
-        if (list) pane.scrollIntoView({block:'nearest'}); else window.scrollTo(0,0);
+        if (list) document.activeElement.scrollIntoView({block:'nearest'}); else $('.scroll').scrollTop = 0;
         return;
     }
     if (list) {
@@ -227,7 +228,7 @@ function activate(k, rowId) {
             drawList();
             icons();
             btn('item1')?.focus({preventScroll:true});
-            pane.scrollIntoView({block:'nearest'});
+            document.activeElement.scrollIntoView({block:'nearest'});
         } else if (rowKey(k)) {
             const row = rowId ? desk.windows.find(w => w.id === rowId)
                 : desk.windows[page * pageSize + Number(k.at(-1)) - 1];
@@ -245,7 +246,7 @@ function activate(k, rowId) {
         group = k;
         drawChoices();
         icons();
-        btn(k).focus({preventScroll:true});
+        btn(k).focus();
     } else if (choice(k)) return execute(group + k);
     else return;
     showPreview();
@@ -277,6 +278,7 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) activate(k);
 });
 bridge.addEventListener('message', ({data:m}) => {
+    if (!['suspend','loading','snapshot'].includes(m.type)) return;
     if (m.context < context) return;
     context = m.context;
     if (m.type === 'suspend') {
@@ -302,7 +304,7 @@ bridge.addEventListener('message', ({data:m}) => {
             $('#tapp').replaceChildren();
             screens.replaceChildren();
             pane.replaceChildren();
-            window.scrollTo(0,0);
+            $('.scroll').scrollTop = 0;
         }
         busy = true;
         revision = m.revision;
@@ -321,11 +323,13 @@ bridge.addEventListener('message', ({data:m}) => {
     if (!m.success) queue = [];
     if (m.selected) {
         resetChoice();
-        window.scrollTo(0,0);
-        btn('a').focus({preventScroll:true});
+        if (!root.hasAttribute('data-tools')) {
+            $('.scroll').scrollTop = 0;
+            btn('a').focus({preventScroll:true});
+        }
     }
     render();
-    if (focusKey) btn(focusKey)?.focus({preventScroll:true});
+    if (focusKey) btn(focusKey)?.focus();
     focusKey = null;
     busy = false;
     // Une seule file. Un refus vide aussi la suite, une demande asynchrone

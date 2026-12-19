@@ -42,6 +42,7 @@ export function sceneCheck(page) {
 }
 
 export async function scenarios(page) {
+  const floating = await page.evaluate('!!document.querySelector("#look")');
   const check = sceneCheck(page);
   const read = page.evaluate;
   const type = seq => keys(page, seq);
@@ -71,7 +72,11 @@ export async function scenarios(page) {
       for (const [key, rect] of Object.entries(modes)) {
         await reset(page);
         await type(m + group + key);
-        await check('folder', { folder:[m,...rect] });
+        try { await check('folder', { folder:[m,...rect] }); }
+        catch(error) {
+          console.log('Échec',m,group,key,await read('[document.activeElement.tagName,document.activeElement.dataset.go,document.querySelector(".status").textContent,document.hasFocus(),document.readyState]'));
+          throw error;
+        }
         assert.equal(await read('document.querySelector(".mode[aria-pressed=true]").dataset.go'), key);
         count++;
       }
@@ -171,13 +176,16 @@ export async function scenarios(page) {
   await click('add');
   await click('submit');
   assert.equal((await names()).length, 3);
-  assert.ok(await read('document.documentElement.scrollHeight > innerHeight'));
+  if (floating) await page.send('Emulation.setDeviceMetricsOverride',{width:640,height:475,deviceScaleFactor:1,mobile:false});
+  const scroller = floating ? 'document.querySelector(".scroll")' : 'document.documentElement';
+  assert.ok(await read(scroller+'.scrollHeight > '+scroller+'.clientHeight'));
   await page.send('Input.dispatchMouseEvent', { type:'mouseWheel', x:200, y:320, deltaY:800, deltaX:0 });
   await pause(350);
-  assert.ok(await read('scrollY > 0 && document.querySelector(".bar").getBoundingClientRect().bottom <= innerHeight'));
+  assert.ok(await read(scroller+'.scrollTop > 0 && document.querySelector(".bar").getBoundingClientRect().bottom <= innerHeight'));
   await page.send('Input.dispatchMouseEvent', { type:'mouseWheel', x:200, y:320, deltaY:-800, deltaX:0 });
   await pause(350);
-  assert.equal(await read('scrollY'), 0);
+  assert.equal(await read(scroller+'.scrollTop'), 0);
+  if (floating) await page.send('Emulation.setDeviceMetricsOverride',{width:640,height:660,deviceScaleFactor:1,mobile:false});
   console.log('OK · Deux favoris initiaux, création, rappel, suppression, retour');
 
   await reset(page);
@@ -188,7 +196,7 @@ export async function scenarios(page) {
   assert.equal(await disabled('z'), true);
   await type('>');
   assert.equal(await read('document.activeElement.dataset.go'), 'v');
-  await type('>'.repeat(13));
+  await type('>'.repeat(floating?17:13));
   assert.equal(await read('document.activeElement.dataset.go'), 'd');
   await check('folder', { folder:[2,...right] });
   await type('>');

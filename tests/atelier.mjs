@@ -8,9 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { connect } from './cdp.mjs';
 import { scenarios } from './scenarios.mjs';
 import { compare } from './vues.mjs';
+import { probeClicks } from './premier-clic.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const build = join(root, 'src/TeleporteMoi/bin/Release/net10.0-windows');
+const reference = process.argv.includes('--reference');
+const build = join(root, reference ? 'artifacts/TM-005/reference' : 'src/TeleporteMoi/bin/Release/net10.0-windows10.0.19041.0');
 const refs = join(root, 'maquettes/v2');
 const html = 'teleporte-moi-v2-autonome.html';
 const original = await readFile(join(refs, 'teleporte-moi-v2.html'));
@@ -24,13 +26,13 @@ assert.equal(block, original.toString());
 assert.deepEqual(await readFile(join(build, html)), witness);
 console.log('OK · Empreintes, fragment et copie de sortie');
 
-const out = join(root, 'artifacts/TM-004a/simulation');
+const out = join(root, 'artifacts/TM-005/simulation');
 await mkdir(out, { recursive: true });
 const dir = await mkdtemp(join(out, 'profils-'));
 const edgeProfile = join(dir, 'Edge');
 const wvProfile = join(dir, 'WebView2');
 const edgeUrl = pathToFileURL(join(refs, html)).href;
-const appUrl = pathToFileURL(join(build, html)).href;
+const appUrl = reference ? pathToFileURL(join(build, html)).href : 'https://atelier.invalid/';
 const edgeExe = process.env.EDGE_EXE ??
   join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe');
 const debug = '--remote-debugging-port=0';
@@ -50,8 +52,17 @@ try {
     const { product } = await page.send('Browser.getVersion');
     console.log(product, await page.evaluate('[innerWidth,innerHeight,devicePixelRatio,document.hasFocus()]'));
   }
-  await scenarios(app);
-  await compare(edge, app, out);
+  if (reference) {
+    await scenarios(app);
+    await compare(edge,app,out);
+  } else {
+    for (const page of [edge,app]) {
+      await page.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+      await page.send('Emulation.setDeviceMetricsOverride',{width:640,height:660,deviceScaleFactor:1,mobile:false});
+    }
+    await scenarios(app);
+    await probeClicks(edge,app);
+  }
   if (process.argv.includes('--pause')) {
     console.log('Entrée pour terminer la recette.');
     await new Promise(resolve => process.stdin.once('data', resolve));

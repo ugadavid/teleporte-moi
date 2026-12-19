@@ -9,7 +9,7 @@ async function prepare(page, preview = true) {
   await reset(page);
   await pointer(page, null);
   if (!preview) return;
-  await keys(page, '>'.repeat(15));
+  await keys(page, '>'.repeat(await page.evaluate('!!document.querySelector("#look")') ? 19 : 15));
   assert.equal(await page.evaluate('document.activeElement.dataset.go'), 'f');
   assert.equal(await page.evaluate('document.querySelector(".status").textContent'), 'Aperçu · Écran 2 · Normale');
   await sceneCheck(page)('folder', { folder:[2,8,8,66,78] });
@@ -122,7 +122,7 @@ export async function probeClicks(edge, app) {
   assert.equal(await noUndo(app), true);
 
   await prepare(app, false);
-  await keys(app, '>'.repeat(8));
+  await keys(app, '>'.repeat(await app.evaluate('!!document.querySelector("#look")') ? 12 : 8));
   assert.equal(await app.evaluate('document.activeElement.dataset.go'), '3');
   const enter = { key:'Enter', code:'Enter', windowsVirtualKeyCode:13 };
   await app.send('Input.dispatchKeyEvent', { ...enter, type:'keyDown', text:'\r' });

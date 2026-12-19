@@ -12,6 +12,7 @@ internal sealed class GlobalHotKey(HwndSource source, Action toggle) : IDisposab
     private const uint VkToScan = 0;
     private const uint LeftOfOne = 0x29;
     private bool registered;
+    internal string? Label { get; private set; }
 
     public string? Register(string[] args)
     {
@@ -29,6 +30,7 @@ internal sealed class GlobalHotKey(HwndSource source, Action toggle) : IDisposab
                    "Utilisez Alt+² ou associez Alt à une lettre de A à Z.";
         }
 
+        Label = "Alt + " + char.ToUpperInvariant(shortcut[4]);
         // L’octet haut de VkKeyScanExW doit être nul (sans Maj, Ctrl ou AltGr).
         var layout = GetKeyboardLayout(0);
         int key = VkKeyScanExW(char.ToLowerInvariant(shortcut[4]), layout);

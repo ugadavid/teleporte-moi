@@ -14,7 +14,10 @@ public partial class MainWindow : Window
     private bool ready;
     private bool closed;
     private GlobalHotKey? hotKey;
-    private WindowState restoreState = WindowState.Normal;
+    private readonly string preferences;
+    private Appearance appearance;
+    private volatile bool toolsOpen;
+    private bool shortcutAvailable;
     private readonly string initialTitle;
     private readonly string[] shortcutArgs;
     private readonly IDesktop? desktop;
@@ -27,8 +30,11 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(Environment.GetCommandLineArgs()[1..], null) { }
 
-    internal MainWindow(string[] args, IDesktop? provider)
+    internal MainWindow(string[] args, IDesktop? provider, string? preferencePath = null)
     {
+        preferences = preferencePath ?? Path.Combine(Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData),"TeleporteMoi","apparence.json");
+        appearance = Appearance.Load(preferences);
         var options = args.ToList();
         if (!options.Remove("--simulation"))
         {
@@ -37,6 +43,7 @@ public partial class MainWindow : Window
         }
         shortcutArgs = options.ToArray();
         InitializeComponent();
+        PanelView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
         Deactivated += async (_,_) =>
         {
             // Certaines applications (Bloc-notes) s'activent spontanément malgré
@@ -62,7 +69,7 @@ public partial class MainWindow : Window
         initialTitle = Title;
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width);
-        Height = Math.Min(desktop is null ? Height : 792, area.Height);
+        Height = Math.Min(Height, area.Height);
     }
 
     private void Suspend()
@@ -101,36 +108,29 @@ public partial class MainWindow : Window
             web.Settings.IsGeneralAutofillEnabled = false;
             PanelView.ZoomFactor = 1;
             web.NewWindowRequested += (_, args) => args.Handled = true;
-            if (desktop is not null)
-            {
-                DesktopPage.Install(web, page.LocalPath);
-                page = new Uri(DesktopPage.Address);
-                web.WebMessageReceived += Receive;
-            }
+            DesktopPage.Install(web,page.LocalPath,desktop is null,() => appearance);
+            page = new Uri(DesktopPage.Address);
+            web.WebMessageReceived += Receive;
             web.NavigationStarting += (_, args) => args.Cancel = args.Uri != page.AbsoluteUri;
-            // Le focusout de la V2 redessine les miniatures pendant le clic.
-            // Le bouton stable reçoit l'appui et le relâchement, même sur le dessin.
-            await web.AddScriptToExecuteOnDocumentCreatedAsync("""
-                (() => {
-                    const style = new CSSStyleSheet();
-                    style.replaceSync('#tm-deux button.monitor * { pointer-events: none; }');
-                    document.adoptedStyleSheets.push(style);
-                })();
-                """);
-            if (closed) return;
+            web.ContainsFullScreenElementChanged += (_,_) =>
+            {
+                if (web.ContainsFullScreenElement) _ = web.ExecuteScriptAsync("document.exitFullscreen()");
+            };
             web.NavigationCompleted += (_, args) =>
             {
                 if (closed) return;
                 if (!args.IsSuccess)
                 {
-                    Fail($"Impossible de charger la V2 ({args.WebErrorStatus}).");
+                    Fail($"Impossible de charger la palette ({args.WebErrorStatus}).");
                     return;
                 }
+                toolsOpen = false;
                 if (!ready)
                 {
                     ready = true;
                     Dispatcher.InvokeAsync(EnableHotKey);
                 }
+                else SendShortcut();
                 if (desktop is not null) RefreshDesktop(true, null);
                 RestoreFocus(this, EventArgs.Empty);
             };
@@ -151,6 +151,8 @@ public partial class MainWindow : Window
         if (closed) return;
         hotKey = new GlobalHotKey((HwndSource)PresentationSource.FromVisual(this), TogglePanel);
         var warning = hotKey.Register(shortcutArgs);
+        shortcutAvailable = warning is null;
+        SendShortcut();
         if (warning is not null)
         {
             MessageBox.Show(this, warning +
@@ -160,11 +162,8 @@ public partial class MainWindow : Window
         }
     }
 
-    protected override void OnStateChanged(EventArgs e)
-    {
-        base.OnStateChanged(e);
-        if (WindowState != WindowState.Minimized) restoreState = WindowState;
-    }
+    private void SendShortcut() =>
+        Post(new { type = "shortcut", label = hotKey?.Label, available = shortcutAvailable });
 
     private void TogglePanel()
     {
@@ -178,9 +177,15 @@ public partial class MainWindow : Window
         if (desktop is not null)
         {
             var origin = desktop.CaptureForeground();
+            toolsOpen = false;
             RefreshDesktop(true, origin);
         }
-        if (WindowState == WindowState.Minimized) WindowState = restoreState;
+        else if (toolsOpen)
+        {
+            toolsOpen = false;
+            Post(new { type = "recall" });
+        }
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         if (!IsActive && !Activate())
         {
             Title = initialTitle + " · Activation refusée par Windows, utilisez la barre des tâches";
@@ -235,8 +240,8 @@ public partial class MainWindow : Window
 
     private void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (closed || session is null || args.Source != DesktopPage.Address ||
-            PanelView.CoreWebView2.Source != DesktopPage.Address || session.Loading) return;
+        if (closed || args.Source != DesktopPage.Address ||
+            PanelView.CoreWebView2.Source != DesktopPage.Address) return;
         var json = args.WebMessageAsJson;
         if (json.Length > 256) return;
         using var message = JsonDocument.Parse(json);
@@ -248,10 +253,42 @@ public partial class MainWindow : Window
                 field.TryGetInt32(out value);
         }
         if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("type", out var type) ||
-            type.ValueKind != JsonValueKind.String || !Number("revision",out var revision) ||
-            revision != session.Revision || !Number("context",out var epoch) || epoch != context) return;
-
+            type.ValueKind != JsonValueKind.String) return;
         int fields = body.EnumerateObject().Count();
+        switch (type.GetString())
+        {
+            case "size" when fields == 5 && Number("height",out int height) && height is >= 60 and <= 20000 &&
+                    Number("left",out int left) && left is >= 0 and <= 640 &&
+                    Number("top",out int top) && top is >= 0 and <= 160 &&
+                    Number("header",out int header) && header is >= 20 and <= 200:
+                contentHeight = height;
+                toolsLeft = left;
+                toolsTop = top;
+                headerHeight = header;
+                FitPanel(centerAfterTools);
+                if (!toolsOpen) centerAfterTools = false;
+                Shadow.Visibility = Visibility.Visible;
+                return;
+            case "settings" when fields == 3 && Number("amount",out int amount) &&
+                    amount is >= 0 and <= Appearance.Maximum && body.TryGetProperty("theme",out var theme) &&
+                    theme.ValueKind == JsonValueKind.String && Appearance.Known(theme.GetString()):
+                appearance = new(theme.GetString()!,amount);
+                if (!appearance.Save(preferences)) Post(new { type = "unsaved" });
+                return;
+            case "tools" when fields == 2 && body.TryGetProperty("open",out var open) &&
+                    open.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                toolsOpen = open.GetBoolean();
+                if (toolsOpen && session is { Loading:true }) Suspend();
+                return;
+            case "center" when fields == 1 && toolsOpen:
+                centerAfterTools = true;
+                FitPanel(true);
+                return;
+            case "hide" when fields == 1: WindowState = WindowState.Minimized; return;
+            case "close" when fields == 1: Dispatcher.InvokeAsync(Close); return;
+        }
+        if (session is null || session.Loading || toolsOpen || !Number("revision",out var revision) ||
+            revision != session.Revision || !Number("context",out int epoch) || epoch != context) return;
         if (type.GetString() == "refresh" && fields == 3) RefreshDesktop(false,null);
         if (!Number("id",out int id)) return;
         if (type.GetString() == "select" && fields == 4)
@@ -280,7 +317,7 @@ public partial class MainWindow : Window
         using var source = new CancellationTokenSource();
         pending = source;
         var token = source.Token;
-        bool Active() => context == epoch && desktop!.PanelInFront(handle);
+        bool Active() => !toolsOpen && context == epoch && desktop!.PanelInFront(handle);
         try
         {
             var result = await Task.Run(() =>

@@ -34,6 +34,10 @@ def check(handle, _):
     name = buf.value
     if name == "Téléporte-moi !":
         print("Panneau actif", user.GetForegroundWindow() == handle)
+        rect = w.RECT()
+        if user.GetWindowRect(hwnd, c.byref(rect)):
+            print("Panneau", "réduit" if user.IsIconic(hwnd) else box(rect),
+                  "agrandi", bool(user.IsZoomed(hwnd)))
         targets["panneau"] = handle
         return True
     if name in ("TM004 Orion", "TM004 Lyre", "TM004 Duo"):

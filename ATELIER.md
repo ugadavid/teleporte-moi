@@ -1,14 +1,24 @@
-# Téléporte-moi ! · Atelier Windows V2
+# Téléporte-moi ! · Atelier Windows · Panneau flottant
 
-Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel · Déplacement**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
+Double-cliquez sur [Lancer-Teleporte-moi.cmd](Lancer-Teleporte-moi.cmd) à la racine du clone compilé. Sur CODEX_VM, la build Release est prête. Attendez l’apparition du panneau **Bureau réel**. Le premier relevé affiche les écrans et les fenêtres de votre session, sans choisir de cible.
 
 ## Essai d’une minute
 
-1. Ouvrez un Bloc-notes de test en taille normale. Repérez sa position, puis réduisez-le dans la barre des tâches.
-2. Si le panneau n’a pas déjà le clavier, rappelez-le avec **Alt gauche + ²** (à gauche du 1 sur AZERTY français). Appuyez sur **A**, puis sur le chiffre de la ligne du Bloc-notes de test. Vérifiez le titre et la mention **Réduite**. La fenêtre reste dans la barre des tâches.
-3. Appuyez sur **D**. Le Bloc-notes apparaît à droite et le panneau garde le clavier. **Z** le réduit à nouveau. **Espace** retrouve sa disposition de départ. Refaites **Z**.
-4. Essayez **D**, **Q**, **Z**, **Z** sans pause imposée. Vous devez voir droite, gauche, droite, puis retrouver la fenêtre réduite.
-5. Avec un seul écran, essayez **3**, **D**. La destination est absente et la fenêtre reste réduite. **Échap** efface cette préparation. Refaites **Alt + ²** pour ranger le panneau. Rétablissez le Bloc-notes depuis Windows pour vérifier sa position et ses dimensions.
+1. Lancez l’atelier. Ouvrez un Bloc-notes de test, laissez-le actif et appuyez sur **Alt gauche + ²** (à gauche du 1 sur AZERTY français). Vérifiez son titre en haut de la carte.
+2. Appuyez sur **F2**, choisissez **Sombre** avec **Q** ou **D**, puis faites **Tab** une fois. Sur le curseur, maintenez **D** pour laisser apparaître le Bloc-notes derrière le panneau. Le Bloc-notes doit rester immobile.
+3. Faites **Échap**, puis **D**. Le Bloc-notes occupe la moitié droite. **Z** lui rend sa place. **S** agrandit la cible, puis **Z** la rétablit.
+4. Appuyez sur **F1**, puis **2** sans Maj. Parcourez les raccourcis avec **S** et **W**, puis faites **Échap**. **F2**, **C**, **Échap** recentrent le panneau. **Alt + ²** le range.
+5. Pour retrouver les réglages initiaux, rappelez l’atelier, ouvrez **F2**, choisissez **Réinitialiser**, puis **Terminé**.
+
+## Panneau, apparence et aide
+
+Faites glisser le titre pour déplacer le panneau. Le haut reste en place si l’espace disponible le permet. Sur un écran court, utilisez Tab ou la molette pour parcourir le contenu. La croix et **Alt + F4** quittent l’atelier. Le signe **−** le réduit dans la barre des tâches et conserve le raccourci.
+
+- **F2 · Apparence** ouvre directement le thème courant. **Q / D** parcourent Système, Clair et Sombre. **Tab** avance jusqu’au curseur (trois fois depuis Système, une fois depuis Sombre). **Q / D** ou les flèches changent la transparence du seul fond par pas de 1 %, de 0 à 34 %. **C** recentre le panneau.
+- **F1 · Aide** ouvre Présentation. **1 / 2 / 3 / 4** donnent accès à Présentation, Raccourcis, Version et Outils. **Q / D** passent d’une rubrique à l’autre. **W / S** font défiler le texte vers le haut ou le bas. Les flèches et les touches de page fonctionnent aussi.
+- **Échap** revient au panneau. Ces deux vues gardent les commandes de placement inactives. Pour poursuivre une préparation, utilisez Échap. Un rappel depuis une autre application choisit la nouvelle cible.
+
+Le premier lancement suit la préférence des applications Windows avec un fond opaque. Les modifications s’appliquent immédiatement aux deux modes de Téléporte-moi ! Seuls le thème et le pourcentage sont enregistrés dans `%LOCALAPPDATA%\TeleporteMoi\apparence.json`. Un réglage absent ou invalide rétablit les valeurs initiales. Aucun réglage de Windows ne change.
 
 ## Lire le panneau
 
@@ -17,7 +27,7 @@ Les placements agissent immédiatement sur la seule cible sélectionnée, sans c
 | Geste | Effet dans le panneau |
 | --- | --- |
 | Alt + ² | Réduit le panneau actif. Depuis une autre application, le rappelle avec la fenêtre d’origine et la famille Essentiels. |
-| A ou clic sur le bandeau | Ouvre ou referme la liste. Une ligne bleue repère la cible. Le contour pointillé indique le focus. |
+| A ou clic sur la carte de la cible | Ouvre ou referme la liste. Une ligne bleue repère la cible. Le contour pointillé indique le focus. |
 | 1 à 9 dans la liste | Choisit une ligne de la page, rangée haute sans Maj ou pavé numérique. « N° » identifie la fenêtre dans la session, même en cas d’homonymie. |
 | Q / D dans la liste | Page précédente / suivante. Tab et Entrée ou un clic fonctionnent aussi. Échap abandonne le choix. |
 | Chiffre d’écran ou clic sur la carte | Prépare la destination sans déplacer. Par défaut, le placement utilise l’écran de la cible. Au-delà de neuf écrans, utilisez Tab et Entrée sur les légendes. |
@@ -71,21 +81,38 @@ dotnet build src\TeleporteMoi -c Release
 .\Lancer-Teleporte-moi.cmd
 ```
 
-Le [projet WPF](src/TeleporteMoi/TeleporteMoi.csproj) copie le [document autonome](maquettes/v2/teleporte-moi-v2-autonome.html) tel quel. L’atelier utilise son graphisme et ses 19 icônes Lucide avec leurs notices. WebView2 utilise un profil distinct sous `%LOCALAPPDATA%\TeleporteMoi\AtelierV2` et la navigation InPrivate. Aucun serveur à lancer.
+Le [projet WPF](src/TeleporteMoi/TeleporteMoi.csproj) copie le [document autonome](maquettes/v2/teleporte-moi-v2-autonome.html) tel quel. Le panneau réutilise le corps de la V2 et ses icônes Lucide avec leurs notices. Le bandeau, l’aide et les réglages sont intégrés aux ressources WPF. Le contrôle de composition demande la cible Windows 10.0.19041.0 du SDK. WebView2 utilise un profil distinct sous `%LOCALAPPDATA%\TeleporteMoi\AtelierV2` et la navigation InPrivate. Aucun serveur à lancer.
 
-Fermez l’atelier pour les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Pillow. Si nécessaire, définissez `EDGE_EXE` avec le chemin de Edge.
+Fermez l’atelier pour les tests. Ils demandent aussi Edge, Node.js 24 et Python 3 avec Tk et Pillow. Si nécessaire, définissez `EDGE_EXE` avec le chemin de Edge.
 
 ```powershell
 dotnet build tests\Bureau.Tests -c Release
 dotnet run --project tests\Bureau.Tests -c Release --no-build
 python tests/clavier.py libre
+node tests/palette.mjs --v3
+node tests/palette.mjs --natif
+python -X utf8 tests/contraste.py
+node tests/palette.mjs --vues
 node tests/bureau.mjs
 node tests/atelier.mjs
 python tests/clavier.py libre
 python tests/clavier.py libre --touche Q
 ```
 
-Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités et les projections. [bureau.mjs](tests/bureau.mjs) lance uniquement le fournisseur synthétique du banc pour tester la vue. Ajoutez `--file` pour isoler les essais de frappe pendant un relevé suspendu puis libéré par le banc. [atelier.mjs](tests/atelier.mjs) lance explicitement la simulation et son témoin Edge pour comparer 43 paires de captures. Ces deux scripts réservent des ports de diagnostic temporaires aux seuls profils de test. Les sorties restent sous `artifacts/TM-004a/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
+Le [banc .NET](tests/Bureau.Tests/Program.cs) contrôle les identités, les projections, les déplacements et les limites de la palette. [palette.mjs](tests/palette.mjs) ouvre la maquette puis, lors des appels suivants, le banc natif et les vues synthétiques. Le test natif demande la géométrie de la VM à 100 % et le premier plan libre. Un aplat de test entoure la fenêtre entière. Le cadrage est refusé si une autre fenêtre le recouvre. L’option `--gestes` permet d’essayer le glisser, la réduction, le rappel **Alt + Q** et la fermeture. Saisissez `fin` dans la console ensuite.
+
+[bureau.mjs](tests/bureau.mjs) utilise un fournisseur synthétique. Ajoutez `--file` pour isoler les frappes pendant un relevé suspendu. [atelier.mjs](tests/atelier.mjs) lance la Release en simulation. Les ports de diagnostic temporaires sont réservés aux profils de test. Les sorties restent sous `artifacts/TM-005/`, exclu de Git. Ne branchez pas ces outils de capture sur une session réelle.
+
+Pour refaire la comparaison historique avec la V2 dans un dossier de test neuf, exécutez les commandes suivantes depuis la racine. Elles n’écrasent ni la Release courante ni les anciennes preuves.
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/TM-005
+git archive --format=zip --output=artifacts/TM-005/base.zip 17f1332 src maquettes
+Expand-Archive -LiteralPath artifacts/TM-005/base.zip -DestinationPath artifacts/TM-005/base
+dotnet build artifacts/TM-005/base/src/TeleporteMoi -c Release --output artifacts/TM-005/reference
+node tests/palette.mjs --avant
+node tests/atelier.mjs --reference
+```
 
 Pour refaire l’essai d’homonymie, utilisez cette commande dans une autre console, puis rappelez l’atelier depuis chacune des deux fenêtres de test. **F6** dans chaque témoin alterne son titre initial et un titre commun. **F7** décale ce témoin de 36 unités WPF. **F8** l’agrandit ou le restaure. **F9** le réduit. Pour tester le premier inventaire, réduisez les deux témoins avant de lancer l’atelier, dont un après F8. Pour provoquer un refus de taille sur la VM, appuyez sur **F11** dans le premier témoin en taille normale, puis sur **F9**. Sa largeur minimale de 1 100 unités dépasse la moitié de la zone de travail. Sélectionnez-le avec A et essayez D. Fermez les témoins après le test.
 
@@ -97,4 +124,4 @@ Pour les mesures sur VM mono-écran, créez un fichier vide `TM004a-Notes.txt` e
 
 La sonde clavier essaie d’inscrire puis libère aussitôt la combinaison. Une fois le panneau chargé, utilisez `python tests/clavier.py occupe` ou ajoutez `--touche Q` pour l’alternative. La sonde ne désigne pas le propriétaire de la combinaison.
 
-Voir le [rapport TM-004a](reports/TM-004a_fenetres_reduites_et_selection_rapide.md), le [rapport TM-004](reports/TM-004_premiere_teleportation_reelle.md), le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).
+Voir le [rapport TM-005](reports/TM-005_panneau_flottant_apparence_et_aide.md), les [comparaisons visuelles](reports/TM-005/README.md), le [rapport TM-004a](reports/TM-004a_fenetres_reduites_et_selection_rapide.md), le [rapport TM-004](reports/TM-004_premiere_teleportation_reelle.md), le [rapport TM-003](reports/TM-003_bureau_reel_en_lecture_seule.md), le [rapport TM-002](reports/TM-002_premier_clic_et_raccourci_global.md) et le [rapport TM-001](reports/TM-001_atelier_windows_v2.md).

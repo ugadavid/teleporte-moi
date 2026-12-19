@@ -86,6 +86,37 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args is ["--palette"] or ["--palette","--agrandir"] or ["--palette","--cycle"])
+        {
+            var app = new Application();
+            var panel = new MainWindow(["--simulation","--raccourci","Alt+Q"],null,
+                System.IO.Path.Combine(Environment.CurrentDirectory,"apparence.json"));
+            if (args is [_, "--agrandir"])
+            {
+                panel.PanelView.CoreWebView2InitializationCompleted += (_,e) =>
+                {
+                    if (e.IsSuccess) panel.PanelView.CoreWebView2.NavigationCompleted += (_,_) =>
+                        SystemCommands.MaximizeWindow(panel);
+                };
+            }
+            if (args is [_, "--cycle"])
+            {
+                // Commandes WPF sur la seule fenêtre de simulation créée par ce processus.
+                panel.Loaded += async (_,_) =>
+                {
+                    if (await Task.Run(Console.ReadLine) != "agrandir") return;
+                    SystemCommands.MaximizeWindow(panel);
+                    if (await Task.Run(Console.ReadLine) != "reduire") return;
+                    SystemCommands.MinimizeWindow(panel);
+                    if (await Task.Run(Console.ReadLine) != "restaurer") return;
+                    if (panel.WindowState != WindowState.Minimized) throw new Exception("Échec de la réduction");
+                    panel.WindowState = WindowState.Normal;
+                    panel.Activate();
+                };
+            }
+            app.Run(panel);
+            return;
+        }
         if (args is ["--fenetres"])
         {
             // Deux fenêtres Windows de test, sans ouverture de fichier ni interaction externe.
@@ -114,7 +145,8 @@ internal static class Program
         if (args is ["--file", var scenario])
         {
             var app = new Application();
-            var panel = new MainWindow([],new Fixture(3) { Scenario = scenario });
+            var panel = new MainWindow([],new Fixture(3) { Scenario = scenario },
+                System.IO.Path.Combine(Environment.CurrentDirectory,"apparence.json"));
             panel.PanelView.CoreWebView2InitializationCompleted += (_,e) =>
             {
                 if (!e.IsSuccess) return;
@@ -132,7 +164,8 @@ internal static class Program
         if (args is ["--demo", var size])
         {
             var fixture = new Fixture(int.Parse(size)) { Delay = 280 };
-            new Application().Run(new MainWindow([], fixture));
+            new Application().Run(new MainWindow([], fixture,
+                System.IO.Path.Combine(Environment.CurrentDirectory,"apparence.json")));
             return;
         }
         PlacementTests.Run();
@@ -140,6 +173,14 @@ internal static class Program
         {
             if (!test) throw new Exception(label);
         }
+        var work = new RectPx(-1440,60,1440,840);
+        Check(MainWindow.FitBounds(work,new(0,0,656,700),new(1.5,1.5),688,false)==
+            new RectPx(-984,60,984,840),"repli sur portrait à 150 %");
+        Check(MainWindow.FitBounds(new(0,0,800,600),new(-1400,0,656,700),new(2,2),500,false)==
+            new RectPx(0,0,800,600),"écran retiré et DPI 200 %");
+        Check(MainWindow.FitBounds(work,default,new(1.25,1.25),312,true)==
+            new RectPx(-1130,275,820,410),"recentrage à 125 %");
+        Console.WriteLine("OK · zone utile, changement de moniteur, 125/150/200 % et recentrage");
         foreach (var count in new[] { 1, 2, 3, 10 })
         {
             var fixture = new Fixture(count);

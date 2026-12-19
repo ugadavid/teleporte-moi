@@ -9,8 +9,8 @@ import { connect } from './cdp.mjs';
 import { keys, pointer } from './actions.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const build = join(root, 'tests/Bureau.Tests/bin/Release/net10.0-windows');
-const out = join(root, 'artifacts/TM-004a/bureau');
+const build = join(root, 'tests/Bureau.Tests/bin/Release/net10.0-windows10.0.19041.0');
+const out = join(root, 'artifacts/TM-005/bureau');
 await mkdir(out, { recursive:true });
 const literal = 'L’été « A & B » "<img src=x onerror=alert(1)>"';
 const name = 'document.querySelector("#tname").textContent';
@@ -63,7 +63,7 @@ function controls() {
   const intersects = (a,b) => Math.min(r(a).right,r(b).right)-Math.max(r(a).left,r(b).left) > 0.1 &&
       Math.min(r(a).bottom,r(b).bottom)-Math.max(r(a).top,r(b).top) > 0.1;
   return buttons.filter((b,i) => r(b).left < 0 || r(b).right > document.documentElement.clientWidth + 0.1 ||
-    b.scrollWidth > b.clientWidth+1 || buttons.slice(i+1).some(c => intersects(b,c))).map(b => b.dataset.go);
+    b.scrollWidth > b.clientWidth+1 || buttons.slice(i+1).some(c => intersects(b,c))).map(b => b.dataset.go || b.id || b.textContent);
 }
 async function check(p, id) {
   assert.deepEqual(await p.evaluate('('+controls+')()'), [],id);
@@ -107,6 +107,12 @@ async function rapid(scenario, sequence, wait, id, first = 2) {
     for (let i=0; i<100 && !log.includes('pause'); ++i) await pause(10);
     assert(log.includes('pause'));
     if (!wait) await keys(p,sequence);
+    if (scenario === 'aide') {
+      await p.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'F1',code:'F1',windowsVirtualKeyCode:112});
+      await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'F1',code:'F1',windowsVirtualKeyCode:112});
+      assert(await p.evaluate('!document.querySelector("#guide").hidden'));
+      await keys(p,'3dzq ');
+    }
     if (scenario === 'suspendu') {
       // Même événement que lors de la désactivation du panneau, avant la réponse tardive.
       await p.evaluate('chrome.webview.dispatchEvent(new MessageEvent("message",{data:{type:"suspend",context:1,loading:true}}))');
@@ -151,6 +157,7 @@ await rapid('inverse','d1dz',false,10);
 await rapid('fermee','d1d',false,null);
 await rapid('refus','d1d',false,null);
 await rapid('suspendu','d1dz',false,null);
+await rapid('aide','d1dz',false,null);
 if (process.argv.includes('--file')) process.exit(0);
 
 for (const n of [1,2,3,10]) {
@@ -176,14 +183,14 @@ for (const n of [1,2,3,10]) {
       continue;
     }
     let max = 0;
-    for (const width of [688,390,320]) {
+    for (const width of [640,390,320]) {
       await p.send('Emulation.setDeviceMetricsOverride',{width,height:1550,deviceScaleFactor:1,mobile:false});
       for (const mode of ['clair','sombre']) {
         await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode==='clair'?'light':'dark'}]});
         max = Math.max(max,await geometry(p,n));
         await check(p, mode+width);
         if (n === 3 && width !== 320) await capture(p,'carte-'+mode+'-'+width,width);
-        if (n === 1 && width === 688 && mode === 'clair') await capture(p,'ecran-seul',width);
+        if (n === 1 && width === 640 && mode === 'clair') await capture(p,'ecran-seul',width);
         await keys(p,'a');
         assert.equal(await p.evaluate('document.querySelector(".item[aria-pressed=true]").dataset.go'),'item2');
         assert.equal(await p.evaluate('document.querySelector("[data-go=item7] strong").textContent'),literal);
@@ -194,14 +201,14 @@ for (const n of [1,2,3,10]) {
         assert(await p.evaluate(detail+'.includes("N° 2")'));
       }
     }
-    console.log('OK ·',n,'écran(s), carte et liste, clair/sombre 688/390/320, écart maximal CSS',max.toFixed(4));
+    console.log('OK ·',n,'écran(s), carte et liste, clair/sombre 640/390/320, écart maximal CSS',max.toFixed(4));
     if (n !== 3) continue;
-    await p.send('Emulation.setDeviceMetricsOverride',{width:688,height:950,deviceScaleFactor:1,mobile:false});
+    await p.send('Emulation.setDeviceMetricsOverride',{width:640,height:950,deviceScaleFactor:1,mobile:false});
     const before = await p.evaluate('Array.from(document.querySelectorAll(".win"),b=>b.style.cssText)');
     await keys(p,'3w');
     await pointer(p,'q');
     assert(await p.evaluate('!!document.querySelector(".monitor[data-go=\'3\'] .pending")'));
-    await capture(p,'apercu',688);
+    await capture(p,'apercu',640);
     await p.send('Emulation.clearDeviceMetricsOverride');
     assert.deepEqual(await p.evaluate('Array.from(document.querySelectorAll(".win:not(.pending)"),b=>b.style.cssText)'),before);
     await pointer(p,'2',true);
@@ -267,7 +274,7 @@ async function moves(p) {
   const expect = text => until(p,status+'.includes('+JSON.stringify(text)+')');
   const intact = async()=>assert.deepEqual(await p.evaluate(positions),initial);
   const from = await p.evaluate(detail);
-  for (const width of [688,390]) {
+  for (const width of [640,390]) {
     await p.send('Emulation.setDeviceMetricsOverride',{width,height:1450,deviceScaleFactor:1,mobile:false});
     for (const mode of ['clair','sombre']) {
       const suffix = '-'+mode+'-'+width;
@@ -348,7 +355,7 @@ async function reducedMoves(p) {
   };
   await keys(p,'ad1');
   await until(p,detail+'.includes("N° 10 ")');
-  for (const width of [688,390]) {
+  for (const width of [640,390]) {
     await p.send('Emulation.setDeviceMetricsOverride',{width,height:1450,deviceScaleFactor:1,mobile:false});
     for (const theme of ['clair','sombre']) {
       const shot = label => capture(p,label+'-'+theme+'-'+width,width,true);

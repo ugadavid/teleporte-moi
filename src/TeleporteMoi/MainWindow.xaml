@@ -3,8 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Téléporte-moi !" WindowStartupLocation="CenterScreen"
-        Width="704" Height="686" MinWidth="352" MinHeight="280"
-        Background="#F8FAFC" UseLayoutRounding="True"
+        Width="656" Height="660" WindowStyle="None" ResizeMode="CanMinimize"
+        AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True"
         Loaded="OpenPanel" Activated="RestoreFocus" Closed="ClosePanel">
-    <wv:WebView2 x:Name="PanelView" AllowExternalDrop="False" />
+    <Grid Margin="8">
+        <Border x:Name="Shadow" CornerRadius="17" BorderBrush="#75061426" BorderThickness="1"
+                IsHitTestVisible="False" Visibility="Hidden">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity=".55"/>
+            </Border.Effect>
+        </Border>
+        <Canvas ClipToBounds="True">
+            <wv:WebView2CompositionControl x:Name="PanelView" AllowExternalDrop="False"
+                Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Canvas}}"/>
+        </Canvas>
+    </Grid>
 </Window>
