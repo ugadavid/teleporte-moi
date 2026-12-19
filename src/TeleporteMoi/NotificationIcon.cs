@@ -59,7 +59,7 @@ internal sealed class NotificationIcon : IDisposable
         return 0;
     }
 
-    private void Popup(int x, int y)
+    internal void Popup(int x, int y)
     {
         var menu = CreatePopupMenu();
         if (menu == 0) { command("panel"); return; }

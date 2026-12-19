@@ -86,6 +86,22 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args is ["--discret"])
+        {
+            var app = new Application();
+            var panel = new MainWindow([],new Fixture(3),
+                System.IO.Path.Combine(Environment.CurrentDirectory,"apparence.json"));
+            new System.Windows.Interop.WindowInteropHelper(panel).EnsureHandle();
+            panel.PreviewKeyDown += (_,e) =>
+            {
+                if (e.Key != Key.F9 || e.IsRepeat) return;
+                e.Handled = true;
+                var p = panel.PointToScreen(new Point(120,90));
+                panel.Dispatcher.InvokeAsync(() => panel.Tray!.Popup((int)p.X,(int)p.Y));
+            };
+            app.Run();
+            return;
+        }
         if (args is ["--renard"])
         {
             var app = new Application();

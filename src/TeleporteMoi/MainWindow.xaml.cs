@@ -182,7 +182,8 @@ public partial class MainWindow : Window
 
     private void TogglePanel()
     {
-        if (IsVisible && IsActive && WindowState != WindowState.Minimized) HidePanel();
+        if (IsVisible && Native.GetForegroundWindow() == new WindowInteropHelper(this).Handle &&
+            WindowState != WindowState.Minimized) HidePanel();
         else Reveal(desktop?.CaptureForeground()); // avant Show, Activate et toute attente
     }
 
@@ -209,8 +210,12 @@ public partial class MainWindow : Window
         firstPage = page;
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         if (!IsVisible) Show();
-        if (!IsActive && !Activate())
+        // Lors d'un premier Show après EnsureHandle, WPF peut déjà considérer
+        // le panneau actif alors que Windows laisse le clavier à l'application source.
+        if (Native.GetForegroundWindow() != new WindowInteropHelper(this).Handle && !Activate())
             Title = initialTitle + " · Activation refusée par Windows, cliquez sur le panneau";
+        else if (!ready) Keyboard.Focus(this);
+        else RestoreFocus(this,EventArgs.Empty);
         if (ready) Present();
     }
 

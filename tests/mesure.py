@@ -44,9 +44,9 @@ def check(handle, _):
         alias = name.split()[1]
         if alias != "Duo":
             targets[alias] = handle
-    elif name.startswith(("TM004-Notes","TM004a-Notes","TM006-Notes")) and "Bloc-notes" in name:
+    elif name.startswith(("TM004-Notes","TM004a-Notes","TM006-Notes","TM007-Notes")) and "Bloc-notes" in name:
         alias = "Notes"
-    elif name.startswith(("TM004-Dossier","TM006-Dossier")):
+    elif name.startswith(("TM004-Dossier","TM006-Dossier","TM007-Dossier")):
         alias = "Dossier"
     else:
         return True
@@ -61,6 +61,19 @@ def check(handle, _):
     return True
 
 user.EnumWindows(check, 0)
+if "--focus" in sys.argv:
+    last = None
+    start = time.monotonic()
+    while time.monotonic() - start < 3:
+        hwnd = user.GetForegroundWindow()
+        name = c.create_unicode_buffer(40)
+        user.GetWindowTextW(w.HWND(hwnd),name,len(name))
+        value = next((alias for title,alias in (("Téléporte-moi !","panneau"),
+            ("TM007-Notes","notes"),("TM007-Dossier","dossier")) if name.value.startswith(title)), "autre")
+        if last != value:
+            print(round(1000*(time.monotonic()-start)),value,flush=True)
+            last = value
+        time.sleep(0.01)
 for label, state, visible, normal, maximized, main in sorted(seen):
     print(label, state, visible, "restauration Win32", normal, "vers max", maximized, "principal", main)
 

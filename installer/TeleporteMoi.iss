@@ -45,6 +45,7 @@ WelcomeLabel1=Bienvenue dans%nTéléporte-moi !
 WelcomeLabel2=Pilotez vos fenêtres d’une seule main,%nsans quitter le clavier.%n%nCet assistant va installer Téléporte-moi !%npour votre compte Windows.
 ClickNext=Cliquez sur « Suivant » pour continuer.
 InstallingLabel=Veuillez patienter quelques instants.
+FinishedLabel=Téléporte-moi ! est installé. Ouvrez-le depuis le menu Démarrer.%n%nAppuyez sur F3 pour régler le démarrage. Pour quitter complètement, utilisez Alt + F4 ou le menu du renard près de l’horloge.
 SetupAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nPrès de l’horloge, ouvrez le menu du renard et choisissez « Quitter ». Si nécessaire, utilisez le chevron des icônes masquées. Vous pouvez aussi ouvrir le panneau et appuyer sur Alt + F4.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la mise à jour.
 UninstallAppRunningError=Téléporte-moi ! est en cours d’exécution.%n%nChoisissez « Quitter » dans le menu du renard près de l’horloge ou appuyez sur Alt + F4 dans le panneau. La croix masque le panneau.%n%nCliquez sur OK pour réessayer ou sur Annuler pour abandonner la désinstallation.
 
@@ -74,7 +75,7 @@ begin
   WizardForm.WelcomeLabel2.Font.Color := $68452A;
   WizardForm.PageNameLabel.Font.Color := $372210;
   WizardForm.WizardSmallBitmapImage.Left := WizardForm.WizardSmallBitmapImage.Left - ScaleX(14);
-  WizardForm.WizardSmallBitmapImage.Top := ScaleY(4);
+  WizardForm.FilenameLabel.Visible := False;
   WizardForm.FinishedHeadingLabel.Font.Color := $372210;
 end;
 
