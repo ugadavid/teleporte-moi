@@ -8,6 +8,8 @@ user = c.WinDLL("user32")
 dwm = c.WinDLL("dwmapi")
 user.SetThreadDpiAwarenessContext(c.c_void_p(-4))
 user.GetForegroundWindow.restype = w.HWND
+user.MonitorFromWindow.restype = w.HMONITOR
+user.MonitorFromPoint.restype = w.HMONITOR
 
 class Placement(c.Structure):
     _fields_ = [("length", w.UINT), ("flags", w.UINT), ("state", w.UINT),
@@ -38,7 +40,7 @@ def check(handle, _):
         alias = name.split()[1]
         if alias != "Duo":
             targets[alias] = handle
-    elif name.startswith("TM004-Notes") and "Bloc-notes" in name:
+    elif name.startswith(("TM004-Notes","TM004a-Notes")) and "Bloc-notes" in name:
         alias = "Notes"
     elif name.startswith("TM004-Dossier"):
         alias = "Dossier"
@@ -47,14 +49,16 @@ def check(handle, _):
     v = w.RECT()
     p = Placement()
     p.length = c.sizeof(p)
-    if (dwm.DwmGetWindowAttribute(hwnd, 9, c.byref(v), c.sizeof(v)) == 0
-            and user.GetWindowPlacement(hwnd, c.byref(p))):
-        seen.append((alias, "max" if user.IsZoomed(hwnd) else "normal", box(v), box(p.normal)))
+    if user.GetWindowPlacement(hwnd, c.byref(p)):
+        state = "réduite" if user.IsIconic(hwnd) else "max" if user.IsZoomed(hwnd) else "normal"
+        visible = "-" if user.IsIconic(hwnd) or dwm.DwmGetWindowAttribute(hwnd,9,c.byref(v),c.sizeof(v)) else box(v)
+        main = user.MonitorFromWindow(hwnd, 0) == user.MonitorFromPoint(w.POINT(0,0), 0)
+        seen.append((alias,state,visible,box(p.normal),bool(p.flags & 2),main))
     return True
 
 user.EnumWindows(check, 0)
-for label, state, visible, normal in sorted(seen):
-    print(label, state, visible, "restauration Win32", normal)
+for label, state, visible, normal, maximized, main in sorted(seen):
+    print(label, state, visible, "restauration Win32", normal, "vers max", maximized, "principal", main)
 
 # Mesure optionnelle d'une série manuelle, limitée à une minute et aux deux témoins WPF.
 if "--serie" in sys.argv and {"Orion", "Lyre", "panneau"} <= targets.keys():

@@ -104,7 +104,89 @@ internal static class PlacementTests
             fixture.Positions[key] = partial;
             writes = fixture.Writes;
             Check(!Go("z",center).Success && !view.Controls.Undo && writes==fixture.Writes,"changement manuel");
+            Reduced(count,center,expected);
             Console.WriteLine($"OK · {count} écran(s), 14 placements, Espace, aperçus, piles et refus");
         }
+    }
+
+    private static void Reduced(int count, int center, Dictionary<string,RectPx> expected)
+    {
+        var fixture = new Fixture(count) { Screens = new[] {Center,Left,Right}.Take(count).ToList() };
+        var session = new DesktopSession(fixture);
+        var normal = new RectPx(360,180,960,520);
+        var outer = new RectPx(353,180,974,527);
+        expected["bf"] = normal;
+        expected["bc"] = new(480,260,960,520);
+        foreach (bool max in new[] {false,true})
+        {
+            var key = Fixture.Key(max ? 5 : 10);
+            var start = new Position(default,normal,false,outer,new(1,max));
+            var view = session.Complete(session.Begin(true,key),fixture.Read(default))!;
+            var id = view.Target!.Value;
+            MoveResult Go(string mode,int screen)
+            {
+                var request = session.Prepare(session.Revision,id,mode,screen)!;
+                var revision = session.Begin(false,null);
+                var result = Placement.Run(fixture,request,()=>true,default);
+                view = session.Finish(revision,result)!;
+                return result;
+            }
+            void Back()
+            {
+                Check(Go("z",center).Changed == start && !view.Controls.Undo && view.Target == id &&
+                    !view.Windows.Single(w=>w.Id==id).Parts.Any(),"retour réduit complet");
+            }
+            Check(view.Controls.Previews.Count == 15*count && !view.Controls.Undo,"aperçus disponibles");
+            foreach (var (mode,rect) in expected)
+            {
+                Check(view.Controls.Previews[center+"-"+mode].Single() == new Part(center,rect),"aperçu réduit "+mode);
+                var move = Go(mode,center);
+                Check(move.Request.Before == start && move.Success && move.Changed!.Visible == rect &&
+                    move.Changed.Maximized == (mode=="bs") && view.Controls.Undo,"réduite "+mode);
+                Back();
+            }
+            Check(Go("space",center).Changed == new Position(max ? Center.Work : normal,normal,max,outer),"réveil");
+            Back();
+            var right = Go("bd",center).Changed;
+            Check(Go("bq",center).Success && Go("z",center).Changed == right,"D Q Z");
+            Back();
+            if (count >= 2)
+            {
+                Check(Go("bd",1).Changed!.Visible == new RectPx(-780,181,780,901),"secondaire");
+                Back();
+            }
+            if (count == 3)
+            {
+                Check(Go("bd",3).Changed!.Visible == new RectPx(2462,-458,540,1860),"réduite 3 D");
+                Back();
+                var scaled = new RectPx(2124,-136,540,929);
+                Check(Go("space",3).Changed == new Position(max ? Right.Work : scaled,scaled,max),"réduite 3 Espace");
+                Back();
+            }
+            else Check(session.Prepare(session.Revision,id,"bd",3)==null,"portrait absent");
+            int writes = fixture.Writes;
+            var req = session.Prepare(session.Revision,id,"bd",center)!;
+            Check(!Placement.Run(fixture,req,()=>false,default).Success && writes==fixture.Writes,"réveil sans focus");
+            var restored = Position.Regular(normal);
+            fixture.Positions[key] = restored;
+            Check(!Placement.Run(fixture,req,()=>true,default).Success && writes==fixture.Writes,"réveil manuel");
+            fixture.Positions[key] = start;
+            fixture.Effect = (_,goal)=>goal == start ? start : restored;
+            Check(!Go("bd",center).Success && fixture.Positions[key] == start && fixture.Writes == writes+2 &&
+                  !view.Controls.Undo,"refus après réveil et unique retour");
+            fixture.Effect = (_,_)=>restored;
+            Check(!Go("bd",center).Success && fixture.Writes == writes+4 && view.Controls.Undo,"résidu du réveil");
+            fixture.Effect = null;
+            Back();
+            bool active = true;
+            fixture.Effect = (_,_)=>{active=false; return restored;};
+            writes = fixture.Writes;
+            var residue = Placement.Run(fixture,req,()=>active,default);
+            Check(!residue.Success && residue.Changed == restored && fixture.Writes==writes+1,"interruption après réveil");
+            fixture.Effect = null;
+        }
+        Check(!Layout.Accessible([Center],new(default,normal,false,outer,new(3,false))),"écran inconnu");
+        Check(!Layout.Accessible([Center],new(default,new(-5000,0,500,500),false,outer,new(1,false))),"hors écran");
+        Console.WriteLine($"OK · {count} écran(s), réductions depuis normale et agrandie, 14 placements, retour et refus");
     }
 }

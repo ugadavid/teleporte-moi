@@ -13,6 +13,7 @@ internal sealed partial class WindowsDesktop
     }
 
     private const string User = "user32.dll";
+    private const int RestoreToMaximized = 2;
     [DllImport(User)] private static extern bool GetWindowPlacement(nint hwnd, ref PlacementInfo info);
     [DllImport(User)] private static extern bool SetWindowPlacement(nint hwnd, ref PlacementInfo info);
     [DllImport(User)] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
@@ -48,19 +49,29 @@ internal sealed partial class WindowsDesktop
         var info = PlacementOf(hwnd);
         if (!info.Normal.Valid || IsHungAppWindow(hwnd))
             return w with { Locked = "Fenêtre indisponible · F5 ou A" };
-        if (w.State != "Agrandie") return w;
-        var monitor = Layout.Attached(displays,w.Frame!.Value);
+        if (w.State == "Normale")
+            return GetWindowRect(hwnd,out var rect) && rect.Valid ? w with { RestoreOuter=rect.Pixels }
+                : w with { Locked="Cadre inaccessible · F5 ou A" };
+        bool minimized = w.State == "Réduite";
+        if (minimized && (info.Show != 2 || !IsIconic(hwnd) || (GetWindowLongW(hwnd,-16) & 0x20000) == 0))
+            return w with { Locked = "Réduction non vérifiable · F5 ou A" };
+        var monitor = minimized ? displays.FirstOrDefault(d => d.Handle == w.RestoreScreen)
+            : Layout.Attached(displays,w.Frame!.Value);
         if (monitor is null) return w with { Locked = "Fenêtre hors écran" };
         var outer = Workspace(info.Normal.Pixels,monitor,1);
-        return w with { Normal = StandardFrame(outer,monitor,1), RestoreOuter = outer };
+        var normal = StandardFrame(outer,monitor,1);
+        if (normal.Width <= 0 || normal.Height <= 0)
+            return w with { Locked = "Restauration incertaine · F5 ou A" };
+        return w with { Normal = normal, RestoreOuter = outer,
+            RestoreMaximized = minimized && (info.Flags & RestoreToMaximized) != 0 };
     }
 
     public Position? Apply(WindowKey key, Display[] displays, Position before, Position goal, Func<bool> active)
     {
         const uint noZOrder = 4, noActivate = 0x10, noOwnerZOrder = 0x200, asyncPosition = 0x4000;
-        const int asyncPlacement = 4, maximize = 3, showWithoutActivation = 4;
+        const int asyncPlacement = 4, maximize = 3, showWithoutActivation = 4, minimizeWithoutActivation = 7;
         var hwnd = key.Handle;
-        var dest = Layout.Attached(displays,goal.Visible);
+        var dest = Layout.Screen(displays,goal);
         if (dest is null || !active()) return null;
         var desktops = (IVirtualDesktopManager)new VirtualDesktopManager();
         try
@@ -92,24 +103,39 @@ internal sealed partial class WindowsDesktop
             }
 
             var current = before;
-            if (before.Maximized || goal.Maximized)
+            if (before.Minimized != null || goal.Minimized != null || current.Maximized || goal.Maximized)
             {
-                if (goal.Maximized && (GetWindowLongW(hwnd,-16) & 0x10000) == 0) return before;
+                if (goal.Maximized && (GetWindowLongW(hwnd,-16) & 0x10000) == 0) return current;
                 var info = PlacementOf(hwnd);
                 if (!info.Normal.Valid) return null;
                 var outer = goal.RestoreOuter ?? StandardFrame(goal.Normal,dest,-1);
                 // Pour S sur place, conserver précisément les marges propres à cette application.
-                if (goal.Maximized && !before.Maximized && goal.Normal == before.Visible &&
+                if (goal.Maximized && before.Minimized == null && !before.Maximized && goal.Normal == before.Visible &&
                     GetWindowRect(hwnd,out var actual)) outer = actual.Pixels;
                 var r = Workspace(outer,dest,-1);
                 info.Normal = new Bounds { Left=r.X, Top=r.Y, Right=r.X+r.Width, Bottom=r.Y+r.Height };
                 info.MaxX = info.MaxY = -1;
                 info.Flags = asyncPlacement;
-                info.Show = goal.Maximized ? maximize : showWithoutActivation;
-                if (!Ready(current)) return null;
+                // Ne pas demander directement SW_MAXIMIZE à une fenêtre réduite.
+                // D'abord appliquer son rectangle de restauration sans activation.
+                if (current.Minimized != null && goal.Maximized)
+                {
+                    info.Show = showWithoutActivation;
+                    if (!Ready(current)) return null;
+                    if (!SetWindowPlacement(hwnd,ref info)) return current;
+                    var restored = Settle(current);
+                    if (restored is null || restored.Minimized != null || restored.Maximized) return restored;
+                    current = restored;
+                }
+                if (goal.Minimized?.RestoreMaximized == true) info.Flags |= RestoreToMaximized;
+                info.Show = goal.Minimized != null ? minimizeWithoutActivation :
+                    goal.Maximized ? maximize : showWithoutActivation;
+                if (!Ready(current)) return current;
                 if (!SetWindowPlacement(hwnd,ref info)) return current;
                 var observed = Settle(current);
-                if (goal.Maximized || observed is null || observed.Maximized || observed.Matches(goal,0)) return observed;
+                if (goal.Minimized != null || goal.Maximized || observed is null || observed.Minimized != null ||
+                    observed.Maximized || observed.Matches(goal,0) ||
+                    (goal.RestoreOuter != null && observed.Matches(goal))) return observed;
                 current = observed;
             }
 
@@ -121,12 +147,12 @@ internal sealed partial class WindowsDesktop
                 var outer = rect.Pixels;
                 var visible = current.Visible;
                 var wanted = goal.Visible;
-                if (!Ready(current)) return null;
+                if (!Ready(current)) return current;
                 if (!SetWindowPos(hwnd,0,wanted.X+outer.X-visible.X,wanted.Y+outer.Y-visible.Y,
                     wanted.Width+outer.Width-visible.Width,wanted.Height+outer.Height-visible.Height,
                     noZOrder | noActivate | noOwnerZOrder | asyncPosition)) return current;
                 var next = Settle(current);
-                if (next is null || next.Maximized || next.Matches(goal,0) || next == current ||
+                if (next is null || next.Minimized != null || next.Maximized || next.Matches(goal,0) || next == current ||
                     Layout.Attached(displays,visible)?.Scale == dest.Scale) return next;
                 current = next;
             }

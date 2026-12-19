@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     private readonly DesktopSession? session;
     private CancellationTokenSource? pending;
     private volatile int context;
+    private sealed record Wake(WindowKey Key, int Input, long Start, int Revision);
+    private Wake? wake;
     private readonly SemaphoreSlim operations = new(1,1);
 
     public MainWindow() : this(Environment.GetCommandLineArgs()[1..], null) { }
@@ -35,15 +37,38 @@ public partial class MainWindow : Window
         }
         shortcutArgs = options.ToArray();
         InitializeComponent();
-        Deactivated += (_,_) =>
+        Deactivated += async (_,_) =>
         {
-            ++context;
-            if (ready && session is not null) Post(new { type = "suspend", context, session.Loading });
+            // Certaines applications (Bloc-notes) s'activent spontanément malgré
+            // SW_SHOWNOACTIVATE. Une seule reprise par le panneau pendant le réveil,
+            // uniquement sans nouvelle entrée et si c'est la cible exacte qui l'a pris.
+            var attempt = wake;
+            wake = null;
+            if (attempt == null || Native.GetForegroundWindow() != attempt.Key.Handle)
+            {
+                Suspend();
+                return;
+            }
+            // Laisser WPF terminer WM_ACTIVATE avant de redonner le clavier à WebView2.
+            int epoch = context;
+            await Task.Delay(20);
+            if (closed || context != epoch || session?.Revision != attempt.Revision) return;
+            if (WindowState != WindowState.Minimized && session.Target == attempt.Key &&
+                Environment.TickCount64 - attempt.Start < 300 && desktop!.Valid(attempt.Key) &&
+                Native.InputTick() == attempt.Input && Native.GetForegroundWindow() == attempt.Key.Handle &&
+                Activate()) return;
+            Suspend();
         };
         initialTitle = Title;
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width);
         Height = Math.Min(desktop is null ? Height : 792, area.Height);
+    }
+
+    private void Suspend()
+    {
+        ++context;
+        if (ready && session is not null) Post(new { type = "suspend", context, session.Loading });
     }
 
     private async void OpenPanel(object sender, RoutedEventArgs e)
@@ -250,6 +275,8 @@ public partial class MainWindow : Window
         var epoch = context;
         var handle = new WindowInteropHelper(this).Handle;
         int revision = session!.Begin(false,null);
+        if (request.Before.Minimized != null && desktop is WindowsDesktop && Native.InputTick() is int tick)
+            wake = new(request.Key,tick,Environment.TickCount64,revision);
         using var source = new CancellationTokenSource();
         pending = source;
         var token = source.Token;
@@ -277,6 +304,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (wake?.Revision == revision) wake = null;
             if (pending == source) pending = null;
         }
     }

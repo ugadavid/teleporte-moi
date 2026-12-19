@@ -50,6 +50,14 @@ internal static class Native
     internal delegate bool WindowCallback(nint hwnd, nint data);
 
     private const string User = "user32.dll";
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInput { public int Size, Tick; }
+    [DllImport(User)] private static extern bool GetLastInputInfo(ref LastInput input);
+    internal static int? InputTick()
+    {
+        var input = new LastInput { Size = Marshal.SizeOf<LastInput>() };
+        return GetLastInputInfo(ref input) ? input.Tick : null;
+    }
     [DllImport(User)] internal static extern nint GetForegroundWindow();
     [DllImport(User)] internal static extern nint GetShellWindow();
     [DllImport(User)] internal static extern nint GetWindow(nint hwnd, uint command);

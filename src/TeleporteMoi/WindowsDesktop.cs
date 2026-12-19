@@ -83,7 +83,7 @@ internal sealed partial class WindowsDesktop : IDesktop
         var restore = minimized ? MonitorFromWindow(hwnd, 2) : 0;
         if (!Valid(key)) return null;
         var window = new AppWindow(key, app, title.ToString().Trim(), state, frame, restore);
-        return minimized ? window : Measure(window,displays);
+        return Measure(window,displays);
     }
 
     private static List<Display> Monitors()

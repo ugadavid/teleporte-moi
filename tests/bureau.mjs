@@ -10,7 +10,7 @@ import { keys, pointer } from './actions.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const build = join(root, 'tests/Bureau.Tests/bin/Release/net10.0-windows');
-const out = join(root, 'artifacts/TM-004/bureau');
+const out = join(root, 'artifacts/TM-004a/bureau');
 await mkdir(out, { recursive:true });
 const literal = 'L’été « A & B » "<img src=x onerror=alert(1)>"';
 const name = 'document.querySelector("#tname").textContent';
@@ -70,16 +70,88 @@ async function check(p, id) {
   assert(await p.evaluate('document.documentElement.scrollWidth <= innerWidth && !document.querySelector("i[data-lucide],img")'));
   assert(await p.evaluate('document.querySelector(".version").offsetWidth>0'));
 }
-async function capture(p, id, width) {
+async function capture(p, id, width, reduced = false) {
   await p.evaluate('window.scrollTo(0,0)');
   await pause(180);
   await check(p,id);
-  assert(await p.evaluate(name + '==="Orion" && ' + detail + '.includes("N° 2")'));
+  assert(await p.evaluate(reduced
+    ? name + '==="Éphémérides" && ' + detail + '.includes("N° 10 ")'
+    : name + '==="Orion" && ' + detail + '.includes("N° 2 ")'));
   const height = await p.evaluate('Math.ceil(document.querySelector("#tm-deux").getBoundingClientRect().height)');
   const { data } = await p.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,
     fromSurface:true,clip:{x:0,y:0,width,height,scale:1}});
   await writeFile(join(out,id+'.png'),Buffer.from(data,'base64'));
 }
+
+// F5 ne peut répondre qu'après la libération explicite du fournisseur de test.
+async function rapid(scenario, sequence, wait, id, first = 2) {
+  const profile = await mkdtemp(join(out,'file-'));
+  const child = spawn(join(build,'Bureau.Tests.exe'),['--file',scenario],{
+    cwd:profile,env:{...process.env, WEBVIEW2_USER_DATA_FOLDER:profile,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0'}
+  });
+  let p, log = '';
+  child.stdout.on('data', chunk => { log += chunk.toString(); });
+  try {
+    p = await connect(join(profile,'EBWebView'),'https://atelier.invalid/');
+    await p.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+    await until(p, loaded);
+    await keys(p,'a'+first);
+    await until(p,detail+'.includes("N° '+first+' ")');
+    await keys(p,'a');
+    await p.evaluate('window.snapshots=[]; chrome.webview.addEventListener("message",e=>{if(e.data.type==="snapshot")snapshots.push(e.data)})');
+    const f5={key:'F5',code:'F5',windowsVirtualKeyCode:116};
+    await p.send('Input.dispatchKeyEvent',{...f5,type:'rawKeyDown'});
+    await p.send('Input.dispatchKeyEvent',{...f5,type:'keyUp'});
+    await until(p, 'document.querySelector(".status").textContent.includes("Lecture")');
+    for (let i=0; i<100 && !log.includes('pause'); ++i) await pause(10);
+    assert(log.includes('pause'));
+    if (!wait) await keys(p,sequence);
+    if (scenario === 'suspendu') {
+      // Même événement que lors de la désactivation du panneau, avant la réponse tardive.
+      await p.evaluate('chrome.webview.dispatchEvent(new MessageEvent("message",{data:{type:"suspend",context:1,loading:true}}))');
+    }
+    assert.equal(await p.evaluate('snapshots.length'),0);
+    child.stdin.write('suite\n');
+    await until(p,'snapshots.length>0');
+    if (wait) await keys(p,sequence);
+    const undo = sequence.endsWith('z');
+    const refused = scenario === 'refus';
+    const count = id ? (undo ? 4 : 3) : refused ? 2 : 1;
+    await until(p,'snapshots.length>='+count);
+    await pause(120);
+    const trace = log.split('pause').at(-1).trim().split(/\r?\n/).filter(Boolean);
+    const targets = await p.evaluate('snapshots.map(s=>s.data.target)');
+    console.log(scenario,wait?'après F5':'pendant F5',sequence,'·',trace.join(', ')||'aucune demande','· cibles',targets);
+    const expected = id ? ['select '+id,'move '+id,'write '+id] : refused ? ['select 10'] : [];
+    if (id && undo) expected.push('move '+id,'write '+id);
+    assert.deepEqual(trace,expected);
+    assert.deepEqual(targets,[first,...Array(count-1).fill(id || first)]);
+    if (id === 10) {
+      const states = await p.evaluate('snapshots.map(s=>s.data.windows.find(w=>w.id===10))');
+      assert.deepEqual(states.map(w=>w.state),['Réduite','Réduite','Normale','Réduite']);
+      assert.deepEqual(states[2].parts,[{screen:2,box:{x:960,y:0,width:960,height:1040}}]);
+      assert.deepEqual(states[3],states[0]);
+      const rows = await p.evaluate('snapshots.map(s=>s.data.windows.find(w=>w.id===1))');
+      rows.forEach(w=>assert.deepEqual(w,rows[0]));
+      assert.deepEqual(await p.evaluate('snapshots.map(s=>s.data.controls.undo)'),[false,false,true,false]);
+    }
+  } finally {
+    p?.close();
+    if (child.exitCode === null) child.kill();
+  }
+}
+
+await rapid('stable','d1dz',true,10);
+await rapid('stable','d1dz',false,10);
+await rapid('stable','d4d',false,null);
+await rapid('stable','dq1d',false,1);
+await rapid('inverse','1d',false,1);
+await rapid('inverse','d1dz',false,10);
+await rapid('fermee','d1d',false,null);
+await rapid('refus','d1d',false,null);
+await rapid('suspendu','d1dz',false,null);
+if (process.argv.includes('--file')) process.exit(0);
 
 for (const n of [1,2,3,10]) {
   const profile = await mkdtemp(join(out,'test-'));
@@ -177,6 +249,7 @@ for (const n of [1,2,3,10]) {
     await keys(p,'a2');
     await until(p,detail+'.includes("N° 2")');
     await moves(p);
+    await reducedMoves(p);
     console.log('OK · clavier, focus, première frappe pendant F5, pages, clic unique, aperçu, commandes bloquées et titres');
   } finally {
     p?.close();
@@ -264,4 +337,75 @@ async function moves(p) {
   await expect('Position rétablie');
   await intact();
   console.log('OK · aperçu = résultat, clic et Entrée, retour, séquences rapides, répétition, refus, messages périmés');
+}
+
+async function reducedMoves(p) {
+  const expect = text => until(p,'document.querySelector(".status").textContent.includes('+JSON.stringify(text)+')');
+  const asleep = async () => {
+    assert(await p.evaluate(detail+'.includes("N° 10 · Écran 2 · Réduite")'));
+    assert(await p.evaluate('!document.querySelector(".outline,[data-window=\\\"10\\\"]")'));
+    assert(await p.evaluate('document.querySelector("[data-go=z]").disabled && !document.querySelector(".mode:disabled,.keep:disabled")'));
+  };
+  await keys(p,'ad1');
+  await until(p,detail+'.includes("N° 10 ")');
+  for (const width of [688,390]) {
+    await p.send('Emulation.setDeviceMetricsOverride',{width,height:1450,deviceScaleFactor:1,mobile:false});
+    for (const theme of ['clair','sombre']) {
+      const shot = label => capture(p,label+'-'+theme+'-'+width,width,true);
+      await p.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme==='clair'?'light':'dark'}]});
+      await keys(p,'a');
+      assert.equal(await p.evaluate('document.querySelector(".item[aria-pressed=true]").dataset.go'),'item1');
+      await shot('liste-2');
+      await keys(p,'!');
+      await expect('Espace pour rétablir');
+      await asleep();
+      await shot('aide');
+      await keys(p,'3wtb');
+      await pointer(p,'d');
+      await expect('Moitié droite');
+      await asleep();
+      assert(await p.evaluate('!!document.querySelector(".pending")'));
+      await shot('apercu-3');
+      await pointer(p,'d',true);
+      await expect('Placement vérifié');
+      assert(await p.evaluate(detail+'.includes("Écran 3 · Normale") && !!document.querySelector(".outline")'));
+      await shot('droite');
+      await keys(p,'z');
+      await expect('Retour vérifié');
+      await asleep();
+      await shot('retour-reduit');
+    }
+  }
+  await p.evaluate('seen.length=0');
+  await keys(p,'3 z');
+  await until(p,'seen.length===2');
+  await asleep();
+  await keys(p,'dqzz');
+  await until(p,'seen.length===6');
+  await asleep();
+  await p.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'d',code:'KeyD',windowsVirtualKeyCode:68,autoRepeat:true});
+  await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD',windowsVirtualKeyCode:68});
+  await keys(p,'9d');
+  await expect('absent');
+  await keys(p,'!');
+  await p.evaluate('document.querySelector(".mode[data-go=q]").focus()');
+  await keys(p,'>>');
+  await expect('Moitié droite');
+  assert(await p.evaluate('document.activeElement.matches(".mode:focus-visible")'));
+  await asleep();
+  assert.equal(await p.evaluate('seen.length'),6);
+  const enter={key:'Enter',code:'Enter',windowsVirtualKeyCode:13};
+  await p.send('Input.dispatchKeyEvent',{...enter,type:'keyDown',text:'\r'});
+  await p.send('Input.dispatchKeyEvent',{...enter,type:'keyUp'});
+  await until(p,detail+'.includes("Normale")');
+  await keys(p,'z');
+  await until(p,'seen.length===8');
+  await asleep();
+  await keys(p,'aq5');
+  await until(p,detail+'.includes("N° 5 ")');
+  await keys(p,' ');
+  await until(p,detail+'.includes("Agrandie")');
+  await keys(p,'z');
+  await until(p,detail+'.includes("Réduite")');
+  console.log('OK · réduite, page 2, aide, aperçu, premier clic, clavier, focus, Espace, Z, répétition et écran absent');
 }

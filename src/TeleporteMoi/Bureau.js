@@ -6,7 +6,7 @@ const writes = ['v','x','r','e','y'];
 const pageSize = 9;
 let desk = {screens:[], windows:[]}, revision = 0, busy = true, queue = [];
 let list = false, page = 0, group = 'b', destination = null;
-let context = 0, message = '', selecting = false, focusKey = null;
+let context = 0, message = '', refreshing = false, focusKey = null;
 const target = () => desk.windows.find(w => w.id === desk.target);
 const pages = () => Math.max(1, Math.ceil(desk.windows.length / pageSize));
 const say = message => $('.status').textContent = message;
@@ -115,6 +115,7 @@ function showPreview(key) {
         return say('Aperçu · Écran ' + n + ' · ' + (item ? item[2] : 'Garder la disposition'));
     }
     if (message) return say(message);
+    if (target()?.state === 'Réduite') return say('Fenêtre réduite · Espace pour rétablir ou choisis un placement');
     if (!desk.screens.length) return say('Bureau indisponible · F5 pour réessayer');
     say(info + (target() ? ' · Cible en bleu · Choisis un placement' : ' · A pour choisir'));
 }
@@ -160,8 +161,30 @@ function resetChoice() {
 }
 function request(type, fields = {}) {
     busy = true;
-    selecting = type === 'select';
+    refreshing = type === 'refresh';
     bridge.postMessage({type, revision, context, ...fields});
+}
+
+const rowKey = k => /^(item)?[1-9]$/.test(k);
+const nextPage = (index,k) => Math.max(0, Math.min(pages()-1, index + (k === 'q' ? -1 : 1)));
+
+// Avant de remplacer la liste, interpréter les gestes en attente sur l'ancien ordre.
+// Le premier choix termine ce contexte. Les touches suivantes attendent sa confirmation.
+function bindSelection() {
+    let open = list, index = page;
+    for (const command of queue) {
+        const k = command.key;
+        if (k === 'esc') open = false;
+        else if (k === 'a') {
+            open = !open;
+            index = currentPage();
+        } else if (open && (k === 'q' || k === 'd')) index = nextPage(index,k);
+        else if (open && rowKey(k)) {
+            if (command.id === undefined)
+                command.id = desk.windows[index * pageSize + Number(k.at(-1)) - 1]?.id ?? null;
+            break;
+        }
+    }
 }
 function execute(mode) {
     if (desk.controls.reason) return say(desk.controls.reason);
@@ -177,14 +200,12 @@ function execute(mode) {
 }
 function activate(k, rowId) {
     if (busy) {
-        // Pendant F5, le numéro d'une ligne visible peut changer de titulaire.
-        // Conserver son identifiant ou ignorer le choix si elle disparaît.
-        if (list && !selecting && /^(item)?[1-9]$/.test(k)) {
-            rowId ??= desk.windows[page * pageSize + Number(k.at(-1)) - 1]?.id;
-            if (!rowId) return;
-        }
-        if (queue.length < 24) queue.push([k,rowId]);
+        if (queue.length < 24) queue.push({key:k});
         return;
+    }
+    if (rowId !== undefined && (!list || rowId === null)) {
+        queue = [];
+        return say('Ligne absente · Choisis une fenêtre');
     }
     message = '';
     if (k === 'f5') return request('refresh');
@@ -202,12 +223,12 @@ function activate(k, rowId) {
     }
     if (list) {
         if (k === 'q' || k === 'd') {
-            page = Math.max(0, Math.min(pages()-1, page + (k === 'q' ? -1 : 1)));
+            page = nextPage(page,k);
             drawList();
             icons();
             btn('item1')?.focus({preventScroll:true});
             pane.scrollIntoView({block:'nearest'});
-        } else if (/^(item)?[1-9]$/.test(k)) {
+        } else if (rowKey(k)) {
             const row = rowId ? desk.windows.find(w => w.id === rowId)
                 : desk.windows[page * pageSize + Number(k.at(-1)) - 1];
             if (row) request('select', {id:row.id});
@@ -256,9 +277,11 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) activate(k);
 });
 bridge.addEventListener('message', ({data:m}) => {
+    if (m.context < context) return;
     context = m.context;
     if (m.type === 'suspend') {
         queue = [];
+        refreshing = false;
         destination = null;
         focusKey = null;
         if (!m.loading && desk.controls) busy = false;
@@ -269,6 +292,7 @@ bridge.addEventListener('message', ({data:m}) => {
     if (m.type === 'loading') {
         if (m.recall) {
             if (revision) queue = [];
+            refreshing = false;
             resetChoice();
             desk = {screens:[], windows:[]};
             btn('a').removeAttribute('title');
@@ -287,6 +311,8 @@ bridge.addEventListener('message', ({data:m}) => {
     }
     if (m.type !== 'snapshot') return;
     revision = m.revision;
+    if (refreshing && m.success) bindSelection();
+    refreshing = false;
     const absent = destination !== null && !desk.screens.some(s => s.number === destination);
     desk = m.data;
     page = Math.min(page, pages()-1);
@@ -298,12 +324,14 @@ bridge.addEventListener('message', ({data:m}) => {
         window.scrollTo(0,0);
         btn('a').focus({preventScroll:true});
     }
-    selecting = false;
     render();
     if (focusKey) btn(focusKey)?.focus({preventScroll:true});
     focusKey = null;
     busy = false;
-    const waiting = queue;
-    queue = [];
-    for (const [k,rowId] of waiting) activate(k,rowId);
+    // Une seule file. Un refus vide aussi la suite, une demande asynchrone
+    // interrompt le rejeu jusqu'à l'accusé de réception de l'hôte.
+    while (!busy && queue.length) {
+        const {key,id} = queue.shift();
+        activate(key,id);
+    }
 });

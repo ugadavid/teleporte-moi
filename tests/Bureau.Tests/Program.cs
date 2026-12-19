@@ -10,6 +10,7 @@ internal sealed class Fixture(int count) : IDesktop
     internal const string Literal = "L’été « A & B » \"<img src=x onerror=alert(1)>\"";
     internal bool Available = true;
     internal int Delay;
+    internal string? Scenario;
     private int reads;
     internal readonly Dictionary<WindowKey, Position> Positions = [];
     internal int Writes;
@@ -20,12 +21,17 @@ internal sealed class Fixture(int count) : IDesktop
         if (!active()) return null;
         ++Writes;
         var after = Effect == null ? goal : Effect(Writes,goal);
-        if (after != null) Positions[key] = after;
+        if (after != null)
+        {
+            Positions[key] = after;
+            if (Scenario != null) Console.WriteLine($"write {key.Handle}");
+        }
         return after ?? before;
     }
     public WindowKey? CaptureForeground() => null;
     public bool PanelInFront(nint panel) => true;
-    public bool Valid(WindowKey key) => Available && key == Key((int)key.Handle);
+    public bool Valid(WindowKey key) => Available && key == Key((int)key.Handle)
+        && !(Scenario == "refus" && reads >= 2 && key == Key(10));
 
     public Inventory Read(CancellationToken token)
     {
@@ -40,12 +46,14 @@ internal sealed class Fixture(int count) : IDesktop
             new(Key(2), "Bloc-notes", "Orion", "Normale", new(-350,280,1000,600)),
             new(Key(3), "Explorateur", "Atlas", "Normale", new(-1370,260,1090,680)),
             new(Key(4), "Chrome", "Carnet de voyage", "Agrandie", new(1920,-460,1080,1860)),
-            new(Key(5), "Plume", "Prologue", "Réduite", null, 1),
+            new(Key(5), "Plume", "Prologue", "Réduite", null, 1,
+                new(360,180,960,520), new(353,180,974,527), RestoreMaximized:true),
             new(Key(6), "Plume", "", "Normale", new(-2300,15,470,510)),
             new(Key(7), "Edge", Literal, "Réduite", null, 1),
             new(Key(8), "Explorateur", "Montagne · " + new string('É', 400), "Réduite", null, 1),
             new(Key(9), "Plume", "Nocturne", "Normale", new(1150,400,700,600)),
-            new(Key(10), "Chrome", "Éphémérides", "Réduite", null, 1),
+            new(Key(10), "Chrome", "Éphémérides", "Réduite", null, 1,
+                new(360,180,960,520), new(353,180,974,527)),
             new(Key(11), "Explorateur", "Gravures", "Normale", new(-400,890,800,150)),
             new(Key(12), "Plume", "Fin de la visite", "Réduite", null, 1)
         ]);
@@ -53,9 +61,22 @@ internal sealed class Fixture(int count) : IDesktop
         {
             var w = data.Windows[i];
             if (Positions.TryGetValue(w.Key,out var p))
-                data.Windows[i] = w with { Frame=p.Visible, Normal=p.Normal, State=p.Maximized ? "Agrandie" : "Normale" };
+                data.Windows[i] = w with {
+                    Frame=p.Minimized == null ? p.Visible : null, Normal=p.Normal, RestoreOuter=p.RestoreOuter,
+                    RestoreScreen=p.Minimized?.Screen ?? 0, RestoreMaximized=p.Minimized?.RestoreMaximized ?? false,
+                    State=p.Minimized != null ? "Réduite" : p.Maximized ? "Agrandie" : "Normale"
+                };
         }
-        if (++reads == 3) data.Windows.Reverse();
+        ++reads;
+        if (Scenario != null && reads == 2)
+        {
+            Console.WriteLine("pause");
+            if (Console.ReadLine() != "suite") throw new OperationCanceledException();
+            token.ThrowIfCancellationRequested();
+        }
+        if ((Scenario == null && reads == 3) || (Scenario == "inverse" && reads >= 2))
+            data.Windows.Reverse();
+        if (Scenario == "fermee" && reads >= 2) data.Windows.RemoveAll(w => w.Key == Key(10));
         return data;
     }
 }
@@ -74,7 +95,7 @@ internal static class Program
                 var window = new Window {
                     Width = 535, Height = 390, Title = "TM004 " + name,
                     Left = name == "Orion" ? 114 : 1160, Top = name == "Orion" ? 131 : 275,
-                    Content = new TextBlock { Text = name + "\nF6 · Titre commun ou initial\nF7 · Décaler\nF8 · Agrandir ou restaurer", Margin = new(25) }
+                    Content = new TextBlock { Text = name + "\nF6 · Titre commun ou initial\nF7 · Décaler\nF8 · Agrandir ou restaurer\nF9 · Réduire\nF11 · Largeur minimale de 1 100 ou libre", Margin = new(25) }
                 };
                 window.KeyDown += (_, e) => {
                     if (e.Key == Key.F6)
@@ -82,10 +103,30 @@ internal static class Program
                     if (e.Key == Key.F7) window.Left += 36;
                     if (e.Key == Key.F8) window.WindowState = window.WindowState == WindowState.Normal
                         ? WindowState.Maximized : WindowState.Normal;
+                    if (e.Key == Key.F9) window.WindowState = WindowState.Minimized;
+                    if (e.Key == Key.F11) window.MinWidth = window.MinWidth == 0 ? 1100 : 0;
                 };
                 window.Show();
             }
             app.Run();
+            return;
+        }
+        if (args is ["--file", var scenario])
+        {
+            var app = new Application();
+            var panel = new MainWindow([],new Fixture(3) { Scenario = scenario });
+            panel.PanelView.CoreWebView2InitializationCompleted += (_,e) =>
+            {
+                if (!e.IsSuccess) return;
+                panel.PanelView.CoreWebView2.WebMessageReceived += (_,m) =>
+                {
+                    using var json = JsonDocument.Parse(m.WebMessageAsJson);
+                    var msg = json.RootElement;
+                    if (msg.TryGetProperty("id",out var id))
+                        Console.WriteLine($"{msg.GetProperty("type").GetString()} {id}");
+                };
+            };
+            app.Run(panel);
             return;
         }
         if (args is ["--demo", var size])

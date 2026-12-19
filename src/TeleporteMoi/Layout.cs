@@ -1,8 +1,11 @@
 namespace TeleporteMoi;
 
-// Visible et Normal sont en pixels écran, sans les marges invisibles de redimensionnement.
-// Pour une fenêtre agrandie, conserver aussi le rectangle Win32 exact de restauration.
-internal sealed record Position(RectPx Visible, RectPx Normal, bool Maximized = false, RectPx? RestoreOuter = null)
+internal sealed record MinimizedState(nint Screen, bool RestoreMaximized);
+
+// Une fenêtre réduite n'a pas de cadre visible. Son rectangle normal et l'état
+// de son prochain rétablissement sont indépendants des coordonnées de l'icône.
+internal sealed record Position(RectPx Visible, RectPx Normal, bool Maximized = false,
+    RectPx? RestoreOuter = null, MinimizedState? Minimized = null)
 {
     internal static Position Regular(RectPx frame) => new(frame, frame);
 
@@ -11,11 +14,13 @@ internal sealed record Position(RectPx Visible, RectPx Normal, bool Maximized = 
         Math.Abs(a.X + a.Width - b.X - b.Width) <= tolerance &&
         Math.Abs(a.Y + a.Height - b.Y - b.Height) <= tolerance;
 
-    internal bool Matches(Position expected, int tolerance = 2) =>
-        Maximized == expected.Maximized && Near(Visible, expected.Visible, tolerance) &&
-        (!Maximized || (expected.RestoreOuter is { } outer
-            ? RestoreOuter is { } actual && Near(actual, outer, tolerance)
-            : Near(Normal, expected.Normal, tolerance)));
+    internal bool Matches(Position expected, int tolerance = 2)
+    {
+        if (Minimized != null || expected.Minimized != null) return this == expected;
+        if (Maximized != expected.Maximized) return false;
+        if (expected.RestoreOuter is { } outer && RestoreOuter != outer) return false;
+        return Near(Visible,expected.Visible,tolerance) && (!Maximized || Near(Normal,expected.Normal,tolerance));
+    }
 }
 
 internal static class Layout
@@ -30,9 +35,14 @@ internal static class Layout
     internal static Display? Attached(Display[] displays, RectPx box) => displays
         .Where(d => box.Intersect(d.Bounds).Area > 0).MaxBy(d => box.Intersect(d.Bounds).Area);
 
-    internal static bool Accessible(Display[] displays, Position pose) =>
-        displays.Any(d => d.Work.Intersect(pose.Visible).Area > 0) &&
-        displays.Any(d => d.Work.Intersect(pose.Normal).Area > 0);
+    internal static Display? Screen(Display[] displays, Position pose) => pose.Minimized is { } m
+        ? displays.FirstOrDefault(d => d.Handle == m.Screen) : Attached(displays,pose.Visible);
+
+    internal static bool Accessible(Display[] displays, Position pose) => pose.Minimized != null
+        ? pose.RestoreOuter is { Area: > 0 } && Screen(displays,pose) is { } screen &&
+          screen.Work.Intersect(pose.Normal).Area > 0
+        : displays.Any(d => d.Work.Intersect(pose.Visible).Area > 0) &&
+          displays.Any(d => d.Work.Intersect(pose.Normal).Area > 0);
 
     // Les deux côtés d'une séparation partagent exactement le même arrondi.
     private static int Scale(int value, int size, int newSize) =>
@@ -52,6 +62,9 @@ internal static class Layout
     internal static Position Compute(string mode, Position now, Display source,
         Display dest, RectPx reference, Display original)
     {
+        if (now.Minimized is { } m)
+            now = new(m.RestoreMaximized ? source.Work : now.Normal, now.Normal,
+                m.RestoreMaximized, now.RestoreOuter);
         var work = dest.Work;
         Position Tile(int start, int end, int count, int row = 0, int rows = 1)
         {
@@ -65,7 +78,7 @@ internal static class Layout
         {
             "bq" => Tile(0,1,2), "bd" => Tile(1,2,2),
             "bs" when now.Maximized && source == dest => now,
-            "bs" => new(work,normal,true),
+            "bs" => new(work,normal,true,source == dest ? now.RestoreOuter : null),
             "bf" => Position.Regular(Across(reference,original,dest)),
             "bc" => Position.Regular(new(work.X+(work.Width-w)/2,work.Y+(work.Height-h)/2,w,h)),
             "wq" => Tile(0,1,2,0,2), "ws" => Tile(1,2,2,0,2),

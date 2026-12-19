@@ -18,9 +18,13 @@ internal readonly record struct RectPx(int X, int Y, int Width, int Height)
 internal readonly record struct WindowKey(nint Handle, uint Process, uint Thread, long Started, string Class);
 internal record Display(nint Handle, RectPx Bounds, RectPx Work, bool Primary, int? Scale);
 internal record AppWindow(WindowKey Key, string App, string Title, string State, RectPx? Frame,
-    nint RestoreScreen = 0, RectPx? Normal = null, RectPx? RestoreOuter = null, string? Locked = null)
+    nint RestoreScreen = 0, RectPx? Normal = null, RectPx? RestoreOuter = null, string? Locked = null,
+    bool RestoreMaximized = false)
 {
-    internal Position? Position => Frame is { } frame
+    internal Position? Position => State == "Réduite"
+        ? Normal is { } normal && RestoreScreen != 0 && RestoreOuter is { } outer
+            ? new(default,normal,false,outer,new(RestoreScreen,RestoreMaximized)) : null
+        : Frame is { } frame
         ? new(frame, Normal ?? frame, State == "Agrandie", RestoreOuter) : null;
 }
 internal record Inventory(List<Display> Displays, List<AppWindow> Windows, bool Incomplete = false);

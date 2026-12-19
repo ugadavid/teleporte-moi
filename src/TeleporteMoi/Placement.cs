@@ -15,10 +15,12 @@ internal static class Eligibility
     internal static string? Reason(AppWindow? window, Display[] displays)
     {
         if (window is null) return "Fenêtre indisponible · F5 ou A";
-        if (window.State == "Réduite") return "Fenêtre réduite · Rétablis-la avant de la rappeler";
+        if (window.Locked != null) return window.Locked;
+        if (window.State == "Réduite" && window.Position == null)
+            return "Restauration incertaine · F5 ou A";
         if (window.Position is not { } p || !Layout.Accessible(displays, p))
             return "Fenêtre ou restauration hors écran · Choisis une autre fenêtre";
-        return window.Locked;
+        return null;
     }
 }
 
@@ -45,7 +47,7 @@ internal sealed class PlacementHistory
 
     private Position Compute(Display[] displays, WindowKey key, Position now, string mode, int number)
     {
-        var source = Layout.Attached(displays, now.Visible)!;
+        var source = Layout.Screen(displays, now)!;
         var first = stacks.TryGetValue(key,out var stack) ? stack[0].Before : now;
         return Layout.Compute(mode,now,source,displays[number-1],first.Normal,
             Layout.Attached(displays,first.Normal) ?? source);
@@ -126,7 +128,8 @@ internal static class Placement
         if (after is null) return Refuse("Cible ou écran indisponible · Vérifie avec F5");
         if (after == r.Before) return Refuse("Placement refusé · Position inchangée");
         if (after.Matches(r.Goal))
-            return new(r,data,true,r.Undo ? "Position rétablie" : "Placement vérifié",after);
+            return new(r,data,true,after.Minimized != null ? "Retour vérifié · Fenêtre réduite" :
+                r.Undo ? "Position rétablie" : "Placement vérifié",after);
 
         // Au plus un retour contrôlé. Ne jamais corriger à l'aveugle une nouvelle position.
         if (CanAct()) after = Apply(after,r.Before);
